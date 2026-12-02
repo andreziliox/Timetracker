@@ -1,0 +1,30 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Daten (personenbezogen, nie committen)
+*.db
+*.db-wal
+*.db-shm
+data.db*
+backups/
+*.xlsx
+*.csv
+*.pdf
+
+# Alte Sicherungskopien und Logs
+*.bak
+*.backup-*
+*.ansi-fehler-*
+backup/
+*.log
+
+# Secrets
+.env
+*.env
+
+# Sonstiges
+.cache/
+*.swp

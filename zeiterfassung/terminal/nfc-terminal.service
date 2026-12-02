@@ -1,0 +1,16 @@
+[Unit]
+Description=Zeiterfassung Kartenleser-Terminal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mbe
+WorkingDirectory=/home/mbe/zeiterfassung
+ExecStart=/home/mbe/zeiterfassung/.venv/bin/python /home/mbe/zeiterfassung/terminal/nfc_terminal.py
+EnvironmentFile=/etc/zeiterfassung-terminal.env
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

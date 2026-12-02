@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <title>{{ employee_name }} – Monat</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/mobile.css') }}">
+  <script>window.MOBILE_EMPLOYEE_ID = {{ employee_id }}; window.MOBILE_SLUG = "{{ employee_slug }}";</script>
+  <script defer src="{{ url_for('static', path='js/mobile.js') }}"></script>
+</head>
+<body>
+  <main class="m-shell">
+    <header class="m-header">
+      <div>
+        <p class="m-eyebrow">Monatsübersicht</p>
+        <h1>{{ employee_name }}</h1>
+      </div>
+      <div class="m-header-right">
+        <time id="clock" class="m-clock">--:--:--</time>
+        <a class="m-logout" href="/logout">Abmelden</a>
+      </div>
+    </header>
+
+    <nav class="m-nav">
+      <a class="m-nav-link" href="/{{ employee_slug }}">Buchen</a>
+      <a class="m-nav-link" href="/{{ employee_slug }}/tag">Heute</a>
+      <a class="m-nav-link active" href="/{{ employee_slug }}/monat">Monat</a>
+      <a class="m-nav-link" href="/{{ employee_slug }}/konto">Konto</a>
+    </nav>
+
+    <section class="m-card">
+      <div class="m-month-nav">
+        <button type="button" class="m-month-btn" id="month-prev" aria-label="Vormonat">&#8249;</button>
+        <strong id="month-title">&nbsp;</strong>
+        <button type="button" class="m-month-btn" id="month-next" aria-label="Nächster Monat">&#8250;</button>
+      </div>
+      <div class="m-meta m-meta-summary" id="month-summary">
+        <span class="m-live">Lade…</span>
+      </div>
+      <table class="m-table">
+        <thead>
+          <tr>
+            <th>Tag</th>
+            <th>Soll</th>
+            <th>Ist</th>
+            <th>Pause</th>
+            <th>Δ</th>
+          </tr>
+        </thead>
+        <tbody id="month-body">
+          <tr><td colspan="5" class="m-muted">Lade…</td></tr>
+        </tbody>
+      </table>
+      <p id="message" class="m-message" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
