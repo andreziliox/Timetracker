@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <title>{{ employee_name }} – Konto</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/mobile.css') }}">
+  <script>window.MOBILE_EMPLOYEE_ID = {{ employee_id }}; window.MOBILE_SLUG = "{{ employee_slug }}";</script>
+  <script defer src="{{ url_for('static', path='js/mobile.js') }}"></script>
+</head>
+<body>
+  <main class="m-shell">
+    <header class="m-header">
+      <div>
+        <p class="m-eyebrow">Mein Konto</p>
+        <h1>{{ employee_name }}</h1>
+      </div>
+      <div class="m-header-right">
+        <time id="clock" class="m-clock">--:--:--</time>
+        <a class="m-logout" href="/logout">Abmelden</a>
+      </div>
+    </header>
+
+    <nav class="m-nav">
+      <a class="m-nav-link" href="/{{ employee_slug }}">Buchen</a>
+      <a class="m-nav-link" href="/{{ employee_slug }}/tag">Heute</a>
+      <a class="m-nav-link" href="/{{ employee_slug }}/monat">Monat</a>
+      <a class="m-nav-link active" href="/{{ employee_slug }}/konto">Konto</a>
+    </nav>
+
+    <section class="m-card">
+      <h2 class="m-h2">Passwort ändern</h2>
+      <form id="password-form" class="m-form">
+        <label for="pw-old">Aktuelles Passwort</label>
+        <input type="password" id="pw-old" autocomplete="current-password" required>
+        <label for="pw-new">Neues Passwort (mind. 6 Zeichen)</label>
+        <input type="password" id="pw-new" autocomplete="new-password" required minlength="6">
+        <label for="pw-new2">Neues Passwort wiederholen</label>
+        <input type="password" id="pw-new2" autocomplete="new-password" required minlength="6">
+        <button type="submit" class="m-submit">Passwort speichern</button>
+      </form>
+      <p id="message" class="m-message" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

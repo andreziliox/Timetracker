@@ -27,7 +27,7 @@
 
       <section id="employee-panel" class="employee-panel hidden">
         <p class="greeting" id="greeting">Hallo</p>
-        <p class="instruction">Was möchtest du buchen?</p>
+        <p class="instruction" id="instruction">Was möchtest du buchen?</p>
 
         <div class="actions" role="group" aria-label="Zeitbuchung">
           <button class="action-button come" data-action="Kommen" type="button">
@@ -36,7 +36,7 @@
           </button>
           <button class="action-button pause" data-action="Pause" type="button">
             <span class="button-icon">Ⅱ</span>
-            <span>Pause</span>
+            <span id="pause-label">Pause</span>
           </button>
           <button class="action-button leave" data-action="Gehen" type="button">
             <span class="button-icon">■</span>
@@ -48,7 +48,10 @@
       <section id="day-panel" class="day-panel hidden">
         <div class="day-heading">
           <h2>Dein heutiger Log</h2>
-          <span id="day-total" class="day-total"></span>
+          <div class="day-meta">
+            <span id="live-timer" class="live-timer">0 Stunden 0 Minuten</span>
+            <span id="pause-timer" class="pause-timer">Pause 0 Minuten</span>
+          </div>
         </div>
         <ul id="booking-list" class="booking-list"></ul>
       </section>

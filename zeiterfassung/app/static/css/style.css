@@ -170,6 +170,8 @@ h1 {
 .action-button.come { background: linear-gradient(135deg, #22c55e, var(--green)); }
 .action-button.pause { background: linear-gradient(135deg, #06b6d4, var(--blue)); }
 .action-button.leave { background: linear-gradient(135deg, #ef4444, var(--red)); }
+/* Im aktuellen Zustand nicht sinnvolle Aktion: deutlich ausgegraut */
+.action-button.not-allowed { opacity: 0.18; filter: grayscale(1); cursor: not-allowed; }
 
 .button-icon {
   font-size: 17px;
@@ -177,9 +179,9 @@ h1 {
 }
 
 .day-panel {
-  flex: 0 1 155px;
-  min-height: 96px;
-  padding: 8px 10px;
+  flex: 1 1 auto;
+  min-height: 200px;
+  padding: 14px 16px;
   overflow: hidden;
 }
 
@@ -188,43 +190,60 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 5px;
+  margin-bottom: 10px;
 }
 
 .day-heading h2 {
   margin-bottom: 0;
-  font-size: 15px;
+  font-size: 26px;
 }
 
-.day-total {
-  color: #bfdbfe;
-  font-size: 14px;
-  font-weight: 700;
+.day-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
+.live-timer {
+  color: #86efac;
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.pause-timer {
+  color: #7dd3fc;
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Schriftgröße skaliert mit der Anzahl der Einträge (--log-count) */
 .booking-list {
+  --log-count: 0;
   display: grid;
-  gap: 4px;
-  max-height: 112px;
+  gap: clamp(3px, calc(8px - (var(--log-count) * 0.4px)), 8px);
+  max-height: 320px;
   margin: 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
+  font-size: clamp(12px, calc(26px - (var(--log-count) * 1.2px)), 26px);
 }
 
 .booking-item,
 .empty-log {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 5px 7px;
+  gap: 14px;
+  padding: clamp(4px, calc(10px - (var(--log-count) * 0.5px)), 10px) 12px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.05);
-  font-size: 13px;
+  font-size: inherit;
 }
 
 .booking-item time {
-  min-width: 45px;
+  min-width: 80px;
   color: #bfdbfe;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
@@ -251,5 +270,8 @@ h1 {
   h1 { font-size: 23px; }
   .clock { font-size: 19px; }
   .action-button { min-height: 54px; font-size: 14px; }
-  .day-panel { flex-basis: 145px; }
+  .day-panel { min-height: 160px; }
+  .day-heading h2 { font-size: 20px; }
+  .live-timer { font-size: 18px; }
+  .pause-timer { font-size: 18px; }
 }

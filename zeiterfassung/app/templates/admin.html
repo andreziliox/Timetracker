@@ -1,0 +1,2067 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin – Zeiterfassung</title>
+<style>
+:root{
+  --bg:#08111f; --card:rgba(15,23,42,.96); --card-light:#1e293b;
+  --text:#f8fafc; --muted:#94a3b8; --border:rgba(255,255,255,.1);
+  --primary:#1f4e78; --primary-light:#2d5f91;
+  --success:#16a34a; --success-light:#22c55e;
+  --warning:#ca8a04; --danger:#dc2626; --danger-light:#ef4444;
+  --error:#fca5a5; --accent:#0ea5e9;
+}
+body.light{
+  --bg:#f1f5f9; --card:#ffffff; --card-light:#f8fafc;
+  --text:#0f172a; --muted:#64748b; --border:rgba(0,0,0,.1);
+  --error:#b91c1c;
+}
+body.light tr.clickable-row:hover{background:rgba(0,0,0,.03)}
+body.light .badge{background:#e2e8f0;color:#334155}
+body.light .badge.active{background:rgba(22,163,74,.2);color:#15803d}
+body.light .badge.inactive{background:rgba(220,38,38,.15);color:#b91c1c}
+body.light .badge.batch{background:rgba(14,165,233,.15);color:#0369a1}
+body.light .toast{background:#fff;color:#0f172a}
+body.light .scanner-box{background:rgba(14,165,233,.08)}
+body.light .scanner-box.scanning{background:rgba(14,165,233,.15)}
+body.light .scanner-box.success{background:rgba(22,163,74,.12)}
+body.light .scanner-box .scan-status{color:#0369a1}
+
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif;
+  background:radial-gradient(circle at top,#172554 0%,var(--bg) 55%);
+  color:var(--text);min-height:100vh;transition:background .3s}
+body.light{background:radial-gradient(circle at top,#dbeafe 0%,var(--bg) 55%)}
+header{background:rgba(31,78,120,.95);border-bottom:1px solid var(--border);
+  padding:.9rem 1.5rem;display:flex;align-items:center;justify-content:space-between;
+  gap:1rem;position:sticky;top:0;z-index:100;backdrop-filter:blur(8px)}
+header h1{margin:0;font-size:1.2rem;font-weight:600;letter-spacing:.02em;color:#f8fafc}
+.header-actions{display:flex;gap:.5rem;align-items:center}
+main{padding:1.25rem;max-width:1600px;margin:0 auto}
+section{background:var(--card);border:1px solid var(--border);border-radius:.75rem;
+  padding:1rem 1.25rem;margin-bottom:1.25rem;box-shadow:0 4px 24px rgba(0,0,0,.15)}
+section h2{margin:0 0 .85rem 0;font-size:1.05rem;font-weight:600;color:var(--text);
+  display:flex;align-items:center;gap:.6rem}
+.section-head{display:flex;align-items:center;justify-content:space-between;
+  gap:.75rem;flex-wrap:wrap;margin-bottom:.75rem}
+.section-head h2{margin:0}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.85rem 1rem}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.85rem 1rem}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.85rem 1rem}
+label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:.3rem;font-weight:500}
+input,select,button,textarea{width:100%;padding:.55rem .7rem;border:1px solid var(--border);
+  border-radius:.4rem;font-size:.92rem;background:var(--card-light);color:var(--text);font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary-light);
+  box-shadow:0 0 0 3px rgba(31,78,120,.25)}
+button{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;
+  border:none;cursor:pointer;font-weight:600;transition:filter .15s,transform .1s}
+button:hover{filter:brightness(1.08)}
+button:active{transform:scale(.98)}
+button:disabled{cursor:wait;opacity:.6}
+button.secondary{background:linear-gradient(135deg,#334155,#475569)}
+button.danger{background:linear-gradient(135deg,var(--danger),var(--danger-light))}
+button.success{background:linear-gradient(135deg,var(--success),var(--success-light))}
+button.accent{background:linear-gradient(135deg,#0284c7,var(--accent))}
+button.small-btn{padding:.3rem .55rem;font-size:.82rem;width:auto}
+button.icon-btn{background:transparent;border:1px solid var(--border);color:#f8fafc;
+  padding:.4rem .6rem;font-size:1rem;width:auto}
+button.icon-btn:hover{background:rgba(255,255,255,.1)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:.55rem .45rem;border-bottom:1px solid var(--border);vertical-align:middle}
+th{color:var(--muted);font-weight:600;white-space:nowrap;text-transform:uppercase;
+  font-size:.75rem;letter-spacing:.04em}
+tr.clickable-row{cursor:pointer}
+tr.clickable-row:hover{background:rgba(255,255,255,.04)}
+.badge{display:inline-block;padding:.2rem .5rem;border-radius:999px;font-size:.72rem;
+  font-weight:700;background:#334155;color:#e2e8f0}
+.badge.active{background:rgba(22,163,74,.25);color:#86efac}
+.badge.inactive{background:rgba(220,38,38,.25);color:#fca5a5}
+.badge.batch{background:rgba(14,165,233,.25);color:#7dd3fc;font-family:monospace}
+.badge.warn{background:rgba(202,138,4,.25);color:#fcd34d}
+.badge.pos{background:rgba(22,163,74,.25);color:#86efac}
+.badge.neg{background:rgba(220,38,38,.25);color:#fca5a5}
+.badge.neutral{background:rgba(148,163,184,.25);color:#cbd5e1}
+.muted{color:var(--muted)}
+.small{font-size:.82rem}
+.card{border:1px solid var(--border);border-radius:.5rem;padding:.85rem 1rem;background:var(--card-light)}
+.inline{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.error{color:var(--error)}
+.success-msg{color:#86efac}
+body.light .success-msg{color:#16a34a}
+.hidden{display:none!important}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;
+  align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px);padding:1rem}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:.75rem;
+  padding:1.25rem;max-width:900px;width:100%;max-height:90vh;overflow-y:auto;
+  box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal.wide{max-width:1100px}
+.modal.narrow{max-width:520px}
+.modal h3{margin:0 0 .85rem 0;font-size:1.1rem;color:var(--text);display:flex;
+  align-items:center;justify-content:space-between}
+.modal h3 .close-x{background:transparent;border:none;color:var(--muted);font-size:1.4rem;
+  cursor:pointer;padding:0 .3rem;width:auto;line-height:1}
+.modal h3 .close-x:hover{color:var(--text)}
+.modal-actions{display:flex;gap:.6rem;justify-content:flex-end;margin-top:1rem;
+  padding-top:1rem;border-top:1px solid var(--border)}
+.modal-section-title{font-size:.85rem;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.05em;font-weight:600;margin:1rem 0 .5rem 0;
+  padding-bottom:.3rem;border-bottom:1px solid var(--border)}
+.modal-section-title:first-child{margin-top:0}
+
+.tabs{display:flex;gap:.3rem;border-bottom:1px solid var(--border);margin-bottom:1rem;flex-wrap:wrap}
+.tab{padding:.6rem 1rem;background:transparent;border:none;border-bottom:2px solid transparent;
+  color:var(--muted);cursor:pointer;font-weight:600;font-size:.9rem;width:auto;border-radius:0}
+.tab:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.tab.active{color:var(--text);border-bottom-color:var(--accent);background:rgba(14,165,233,.08)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+.scanner-box{border:2px dashed rgba(14,165,233,.4);border-radius:.6rem;padding:1.5rem 1rem;
+  text-align:center;background:rgba(14,165,233,.05);transition:all .2s}
+.scanner-box.scanning{border-color:var(--accent);background:rgba(14,165,233,.12);
+  animation:pulse 1.5s ease-in-out infinite}
+.scanner-box.success{border-color:var(--success);background:rgba(22,163,74,.12)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(14,165,233,.4)}
+  50%{box-shadow:0 0 0 10px rgba(14,165,233,0)}}
+.scanner-box .scan-icon{font-size:2.5rem;margin-bottom:.5rem}
+.scanner-box .scan-status{font-size:1rem;font-weight:600;color:#7dd3fc;margin-bottom:.4rem}
+.scanner-box .scan-hint{font-size:.82rem;color:var(--muted)}
+
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:.75rem;margin-bottom:1.25rem}
+.stat-card{background:var(--card);border:1px solid var(--border);
+  border-radius:.6rem;padding:.85rem 1rem;box-shadow:0 4px 24px rgba(0,0,0,.15)}
+.stat-card .stat-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.05em;font-weight:600;display:flex;align-items:center;gap:.35rem}
+.stat-card .stat-value{font-size:1.5rem;font-weight:700;margin-top:.25rem}
+.stat-card .stat-sub{font-size:.75rem;color:var(--muted);margin-top:.15rem}
+
+#toast-container{position:fixed;top:1rem;right:1rem;z-index:2000;display:flex;
+  flex-direction:column;gap:.5rem;pointer-events:none}
+.toast{padding:.7rem 1rem;border-radius:.5rem;background:var(--card-light);color:var(--text);
+  border-left:4px solid var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.4);
+  font-size:.9rem;min-width:220px;max-width:380px;pointer-events:auto;animation:slideIn .3s ease}
+.toast.success{border-left-color:var(--success)}
+.toast.error{border-left-color:var(--danger)}
+.toast.warn{border-left-color:var(--warning)}
+@keyframes slideIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+.filters{display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-end;margin-bottom:.75rem}
+.filters .filter-item{display:flex;flex-direction:column;min-width:130px;flex:0 1 auto}
+.filters .filter-item input,
+.filters .filter-item select{padding:.4rem .55rem;font-size:.85rem}
+.filters .filter-item label{font-size:.72rem;margin-bottom:.2rem}
+.pagination{display:flex;gap:.4rem;align-items:center;justify-content:flex-end;
+  margin-top:.75rem;font-size:.85rem;color:var(--muted);flex-wrap:wrap}
+.pagination button{padding:.3rem .6rem;font-size:.82rem;width:auto}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#475569}
+
+.footer-section{opacity:.85}
+.footer-section h2{font-size:.95rem;color:var(--muted)}
+.footer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem}
+.footer-card{background:var(--card-light);border:1px solid var(--border);border-radius:.4rem;
+  padding:.6rem .8rem;font-size:.82rem}
+.preview-table{max-height:60vh;overflow-y:auto;margin-top:.5rem}
+.preview-table table{font-size:.85rem}
+
+.presence-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.6rem}
+.presence-card{background:var(--card-light);border:1px solid var(--border);border-left:4px solid #475569;
+  border-radius:.5rem;padding:.6rem .8rem;font-size:.85rem}
+.presence-card .p-name{font-weight:700;font-size:.95rem;display:flex;justify-content:space-between;gap:.4rem}
+.presence-card .p-line{color:var(--muted);margin-top:.2rem}
+.presence-card.working{border-left-color:var(--success)}
+.presence-card.pause{border-left-color:var(--accent)}
+.presence-card.left{border-left-color:#64748b}
+.presence-card.absent{border-left-color:var(--warning)}
+.progress{height:5px;border-radius:3px;background:rgba(148,163,184,.2);margin-top:.45rem;overflow:hidden}
+.progress > div{height:100%;background:var(--success)}
+.table-wrap{overflow-x:auto}
+
+@media (max-width:640px){
+  header{padding:.7rem 1rem}
+  header h1{font-size:1rem}
+  main{padding:.75rem}
+  section{padding:.85rem}
+  .modal{padding:1rem}
+  .stat-card .stat-value{font-size:1.2rem}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚙️ Admin – Zeiterfassung</h1>
+  <div class="header-actions">
+    <button class="icon-btn" id="btn-kiosk-refresh" title="Kiosk-Seite neu laden">🔄</button>
+    <button class="icon-btn" id="btn-theme-toggle" title="Theme umschalten">🌙</button>
+    <span id="current-admin" class="small" style="color:#cbd5e1;white-space:nowrap"></span>
+    <button class="icon-btn" id="btn-logout" title="Abmelden">Abmelden</button>
+  </div>
+</header>
+
+<main>
+
+<!-- Anwesenheit heute -->
+<section id="presence-section">
+  <div class="section-head">
+    <h2>👥 Heute im Betrieb <span class="muted small" id="presence-summary" style="font-weight:400"></span></h2>
+    <button class="secondary small-btn" id="btn-presence-reload">Aktualisieren</button>
+  </div>
+  <div class="presence-grid" id="presence-grid">
+    <div class="muted small">wird geladen…</div>
+  </div>
+</section>
+
+<!-- Handlungsbedarf -->
+<section id="attention-section" class="hidden">
+  <div class="section-head">
+    <h2>⚠ Handlungsbedarf <span class="muted small" id="attention-count" style="font-weight:400"></span></h2>
+  </div>
+  <p class="small muted" style="margin-top:-.4rem">
+    Tage mit vergessenem Ausstempeln oder unstimmigen Buchungen (laufender und letzter Monat).
+  </p>
+  <table>
+    <thead><tr><th>Datum</th><th>Mitarbeiter</th><th>Problem</th><th style="width:1%">Aktion</th></tr></thead>
+    <tbody id="attention-tbody"></tbody>
+  </table>
+</section>
+
+<!-- Statistik -->
+<section id="stats-section">
+  <h2>📊 Übersicht</h2>
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-label">👥 Mitarbeiter</div>
+      <div class="stat-value" id="stat-emp">–</div>
+      <div class="stat-sub" id="stat-emp-sub">–</div></div>
+    <div class="stat-card"><div class="stat-label">🟢 Aktiv</div>
+      <div class="stat-value" id="stat-active">–</div>
+      <div class="stat-sub" id="stat-active-sub">–</div></div>
+    <div class="stat-card"><div class="stat-label">📌 Buchungen heute</div>
+      <div class="stat-value" id="stat-bookings">–</div>
+      <div class="stat-sub" id="stat-bookings-sub">–</div></div>
+    <div class="stat-card"><div class="stat-label">⚠ Offene Tage (Monat)</div>
+      <div class="stat-value" id="stat-open">–</div>
+      <div class="stat-sub" id="stat-open-sub">–</div></div>
+    <div class="stat-card"><div class="stat-label">🖥 Kiosk</div>
+      <div class="stat-value" id="stat-kiosk" style="font-size:1rem">–</div>
+      <div class="stat-sub" id="stat-kiosk-sub">–</div></div>
+  </div>
+</section>
+
+<!-- Mitarbeiter -->
+<section id="employees-section">
+  <div class="section-head">
+    <h2>Mitarbeiter <span class="muted small" id="employee-count" style="font-weight:400"></span></h2>
+    <button class="success" id="btn-open-create" style="width:auto">+ Neuer Mitarbeiter</button>
+  </div>
+  <div class="inline" style="margin-bottom:.75rem">
+    <input type="text" id="employee-filter" placeholder="🔍 Suchen (Name, Badge)…" style="max-width:340px">
+    <label style="margin:0;display:flex;align-items:center;gap:.35rem;font-size:.85rem">
+      <input type="checkbox" id="filter-active-only" style="width:auto"> nur aktive
+    </label>
+  </div>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Name</th><th>NFC-Badge</th><th>Wochensoll</th>
+      <th>Status</th><th>Angelegt</th><th>Aktionen</th></tr>
+    </thead>
+    <tbody id="employees-tbody">
+      <tr><td colspan="7" class="muted">Mitarbeiter werden geladen…</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- Mitarbeiter-Details -->
+<section id="employee-details-section" class="hidden">
+  <h2>Mitarbeiter-Details</h2>
+  <div class="inline" style="margin-bottom:.85rem">
+    <button class="secondary" id="btn-close-details" style="width:auto">← Zur Übersicht</button>
+    <strong id="detail-employee-name"></strong>
+    <span class="muted small" id="detail-employee-meta"></span>
+  </div>
+  <div class="grid-3" style="margin-bottom:1rem">
+    <div class="card"><label>Monat</label><select id="detail-month"></select></div>
+    <div class="card"><label>Jahr</label><input type="number" id="detail-year" min="2000" max="2100"></div>
+    <div class="card"><label>&nbsp;</label><button id="btn-load-detail">Laden</button></div>
+  </div>
+  <div class="grid-2" style="margin-bottom:1rem">
+    <div class="card">
+      <label>Urlaub eintragen</label>
+      <div class="grid-3">
+        <input type="date" id="vacation-start">
+        <input type="date" id="vacation-end">
+        <input type="text" id="vacation-note" placeholder="Notiz">
+      </div>
+      <div class="grid-3" style="margin-top:.5rem">
+        <select id="vacation-half">
+          <option value="full">Ganzer Tag</option>
+          <option value="morning">Halber Tag (vormittags)</option>
+          <option value="afternoon">Halber Tag (nachmittags)</option>
+        </select>
+      </div>
+      <button class="success" id="btn-add-vacation" style="margin-top:.5rem">Urlaub speichern</button>
+      <div id="vacation-msg" class="small" style="margin-top:.35rem"></div>
+    </div>
+    <div class="card">
+      <label>Krankheit eintragen</label>
+      <div class="grid-3">
+        <input type="date" id="sick-start"><input type="date" id="sick-end">
+        <input type="text" id="sick-note" placeholder="Notiz">
+      </div>
+      <div class="grid-3" style="margin-top:.5rem">
+        <select id="sick-half">
+          <option value="full">Ganzer Tag</option>
+          <option value="morning">Halber Tag (vormittags)</option>
+          <option value="afternoon">Halber Tag (nachmittags)</option>
+        </select>
+      </div>
+      <button class="success" id="btn-add-sick" style="margin-top:.5rem">Krankheit speichern</button>
+      <div id="sick-msg" class="small" style="margin-top:.35rem"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:1rem">
+    <label>Bestehende Abwesenheiten</label>
+    <div id="existing-entries" class="small muted" style="margin-top:.35rem">wird geladen…</div>
+  </div>
+  <div class="card">
+    <label>Monatsreport</label>
+    <div id="month-report" class="small muted" style="margin-top:.35rem">wird geladen…</div>
+  </div>
+</section>
+
+<!-- Auswertung -->
+<section id="month-section">
+  <h2>Auswertung</h2>
+
+  <div class="tabs" style="margin-bottom:.75rem">
+    <button class="tab active" data-view="month" id="tab-month">Monat</button>
+    <button class="tab" data-view="week" id="tab-week">Woche</button>
+  </div>
+
+  <div id="view-month">
+    <div class="inline" style="margin-bottom:.75rem">
+      <label style="margin:0">Monat:</label><select id="report-month" style="width:auto;min-width:130px"></select>
+      <label style="margin:0 0 0 .75rem">Jahr:</label>
+      <input type="number" id="report-year" min="2000" max="2100" style="width:90px">
+      <button class="secondary small-btn" id="btn-load-report">Laden</button>
+    </div>
+  </div>
+
+  <div id="view-week" class="hidden">
+    <div class="inline" style="margin-bottom:.75rem">
+      <label style="margin:0">Woche (ISO):</label>
+      <input type="number" id="report-week" min="1" max="53" style="width:80px">
+      <label style="margin:0 0 0 .75rem">Jahr:</label>
+      <input type="number" id="report-week-year" min="2000" max="2100" style="width:90px">
+      <button class="secondary small-btn" id="btn-load-week">Laden</button>
+      <span id="week-range" class="small muted" style="margin-left:.5rem"></span>
+    </div>
+  </div>
+
+  <div class="inline" style="margin-bottom:.75rem">
+    <button class="danger" id="btn-excel-export" style="width:auto">📥 Excel-Export</button>
+    <button class="accent" id="btn-csv-export" style="width:auto">📄 CSV-Export</button>
+    <button class="secondary" id="btn-pdf-export" style="width:auto">📕 PDF-Export</button>
+    <button class="secondary" id="btn-excel-preview" style="width:auto">👁 Vorschau</button>
+    <span id="excel-msg" class="small"></span>
+  </div>
+
+  <p class="small muted" style="margin-top:-.4rem;margin-bottom:.75rem">
+    Sollzeit: individuelle Werte Mo–Fr. Urlaub/Krankheit zählen als „Soll erfüllt";
+    halbe Tage zählen zur Hälfte.
+  </p>
+
+  <table>
+    <thead>
+      <tr><th>Mitarbeiter</th><th>Status</th><th>Wochensoll</th><th>Sollzeit</th><th>Istzeit</th>
+      <th>Pausen</th><th>Δ Soll/Ist</th><th>Offene Buchungen</th><th>Details</th></tr>
+    </thead>
+    <tbody id="month-tbody"><tr><td colspan="9" class="muted">Auswertung wird geladen…</td></tr></tbody>
+  </table>
+</section>
+
+<!-- Log (Buchungen) -->
+<section id="bookings-section">
+  <div class="section-head">
+    <h2>📝 Log – Buchungen & manuelle Einträge</h2>
+    <button class="success" id="btn-new-booking" style="width:auto">+ Neuer Eintrag</button>
+  </div>
+  <div class="filters">
+    <div class="filter-item"><label>Mitarbeiter</label>
+      <input type="text" id="booking-filter-name" placeholder="Name…"></div>
+    <div class="filter-item"><label>Aktion</label>
+      <select id="booking-filter-action">
+        <option value="">– alle –</option>
+        <option>Kommen</option><option>Gehen</option>
+        <option>Pause Beginn</option><option>Pause Ende</option>
+      </select></div>
+    <div class="filter-item"><label>Datum von</label>
+      <input type="date" id="booking-filter-from"></div>
+    <div class="filter-item"><label>Datum bis</label>
+      <input type="date" id="booking-filter-to"></div>
+    <div class="filter-item" style="min-width:auto">
+      <label>&nbsp;</label>
+      <button class="secondary small-btn" id="btn-booking-filter-clear">Zurücksetzen</button>
+    </div>
+    <div class="filter-item" style="min-width:auto">
+      <label>&nbsp;</label>
+      <button class="secondary small-btn" id="btn-bookings-reload">Aktualisieren</button>
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>Mitarbeiter</th><th>Aktion</th><th>Quelle</th>
+        <th>Notiz</th><th>Zeitpunkt</th><th style="width:1%">Aktionen</th>
+      </tr>
+    </thead>
+    <tbody id="bookings-tbody">
+      <tr><td colspan="7" class="muted">Buchungen werden geladen…</td></tr>
+    </tbody>
+  </table>
+  <div class="pagination">
+    <label style="margin:0">Pro Seite:</label>
+    <select id="booking-page-size" style="width:auto">
+      <option value="25">25</option>
+      <option value="50" selected>50</option>
+      <option value="100">100</option>
+    </select>
+    <button class="secondary small-btn" id="booking-prev">← Zurück</button>
+    <span id="booking-page-info">Seite 1</span>
+    <button class="secondary small-btn" id="booking-next">Weiter →</button>
+  </div>
+</section>
+
+<!-- Admin-Benutzer -->
+<section id="admin-users-section">
+  <div class="section-head">
+    <h2>🔐 Admin-Benutzer</h2>
+    <button class="success small-btn" id="btn-new-admin">+ Neuer Admin</button>
+  </div>
+  <table>
+    <thead><tr><th>Benutzername</th><th>Angelegt</th><th>Letzter Login</th><th style="width:1%"></th></tr></thead>
+    <tbody id="admin-users-body"><tr><td colspan="4" class="muted">wird geladen…</td></tr></tbody>
+  </table>
+</section>
+
+<!-- System -->
+<section class="footer-section">
+  <h2>System</h2>
+  <div class="footer-grid">
+    <div class="footer-card"><strong>Backend</strong>
+      <div id="backend-reachable" class="muted" style="margin-top:.3rem">wird geprüft…</div></div>
+    <div class="footer-card"><strong>Kiosk-Zustand</strong>
+      <div id="kiosk-state" class="muted" style="margin-top:.3rem">wird geladen…</div></div>
+    <div class="footer-card"><strong>Mitarbeiter</strong>
+      <div id="kiosk-employee" class="muted" style="margin-top:.3rem">–</div></div>
+    <div class="footer-card"><strong>Badge-ID</strong>
+      <div id="kiosk-badge" class="muted" style="margin-top:.3rem">–</div></div>
+    <div class="footer-card"><strong>NFC-Reset</strong>
+      <button class="secondary small-btn" id="btn-nfc-reset" style="margin-top:.3rem;width:auto">Zurücksetzen</button>
+      <span id="nfc-reset-msg" class="small" style="margin-left:.4rem"></span></div>
+    <div class="footer-card"><strong>Kiosk neu laden</strong>
+      <button class="secondary small-btn" id="btn-kiosk-refresh-2" style="margin-top:.3rem;width:auto">🔄 Senden</button>
+      <span id="kiosk-refresh-msg" class="small" style="margin-left:.4rem"></span></div>
+    <div class="footer-card"><strong>Backup / Restore</strong>
+      <div class="inline" style="margin-top:.35rem">
+        <button class="secondary small-btn" id="btn-backup">💾 Backup</button>
+        <button class="secondary small-btn" id="btn-restore">📂 Restore</button>
+      </div>
+      <input type="file" id="restore-file" accept=".json" class="hidden">
+    </div>
+    <div class="footer-card"><strong>Eigenes Passwort ändern</strong>
+      <input type="password" id="pw-current" placeholder="Aktuelles Passwort"
+             autocomplete="current-password" style="margin-top:.35rem">
+      <input type="password" id="pw-new" placeholder="Neues Passwort (min. 6 Zeichen)"
+             autocomplete="new-password" style="margin-top:.35rem">
+      <input type="password" id="pw-new2" placeholder="Neues Passwort wiederholen"
+             autocomplete="new-password" style="margin-top:.35rem">
+      <button class="secondary small-btn" id="btn-change-pw" style="margin-top:.35rem">Ändern</button>
+      <span id="pw-msg" class="small" style="margin-left:.4rem"></span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============ MODAL: Mitarbeiter erstellen ============ -->
+<div id="create-employee-modal" class="modal-overlay hidden">
+  <div class="modal wide">
+    <h3>Neuer Mitarbeiter
+      <button class="close-x" data-close="create-employee-modal">×</button>
+    </h3>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="create-basic">1. Stammdaten</button>
+      <button class="tab" data-tab="create-nfc">2. NFC-Badge einlesen</button>
+      <button class="tab" data-tab="create-soll">3. Arbeitszeit</button>
+    </div>
+
+    <div class="tab-content active" id="tab-create-basic">
+      <div class="modal-section-title">Persönliche Daten</div>
+      <div class="grid-2">
+        <div class="card"><label>Name *</label>
+          <input type="text" id="new-employee-name" placeholder="Vorname Nachname"></div>
+        <div class="card"><label>NFC-Badge-ID (optional)</label>
+          <input type="text" id="new-employee-badge" placeholder="z. B. ABC123"
+                 style="font-family:monospace"></div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-create-nfc">
+      <div class="grid-2">
+        <div>
+          <div class="modal-section-title">Badge-ID</div>
+          <div class="card">
+            <label>Badge-ID</label>
+            <input type="text" id="new-employee-badge-nfc" placeholder="wird gescannt…"
+                   style="font-family:monospace;font-size:1.1rem;letter-spacing:.05em">
+            <div class="inline" style="margin-top:.6rem">
+              <button class="secondary small-btn" id="btn-scan-clear">✕ Leeren</button>
+              <button class="secondary small-btn" id="btn-apply-badge">↪ Übernehmen</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="modal-section-title">Badge einlesen</div>
+          <div class="scanner-box" id="scanner-box">
+            <div class="scan-icon">📡</div>
+            <div class="scan-status" id="scan-status">Scanner bereit</div>
+            <div class="scan-hint">Klick „Einlesen starten" → Badge an Kiosk halten.</div>
+          </div>
+          <div class="inline" style="margin-top:.6rem">
+            <button class="accent" id="btn-scan-start" style="width:auto">▶ Einlesen starten</button>
+            <button class="secondary" id="btn-scan-stop" disabled style="width:auto">⏹ Stop</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-create-soll">
+      <div class="modal-section-title">Wöchentliche Sollzeit (Stunden)</div>
+      <div class="grid-4">
+        <div class="card"><label>Soll Mo</label>
+          <input type="number" id="new-employee-soll-mon" value="8" min="0" max="24" step="0.5"></div>
+        <div class="card"><label>Soll Di</label>
+          <input type="number" id="new-employee-soll-tue" value="8" min="0" max="24" step="0.5"></div>
+        <div class="card"><label>Soll Mi</label>
+          <input type="number" id="new-employee-soll-wed" value="8" min="0" max="24" step="0.5"></div>
+        <div class="card"><label>Soll Do</label>
+          <input type="number" id="new-employee-soll-thu" value="8" min="0" max="24" step="0.5"></div>
+        <div class="card"><label>Soll Fr</label>
+          <input type="number" id="new-employee-soll-fri" value="8" min="0" max="24" step="0.5"></div>
+      </div>
+      <div class="inline" style="margin-top:.75rem">
+        <button class="secondary small-btn" id="btn-soll-preset-40" style="width:auto">40 h</button>
+        <button class="secondary small-btn" id="btn-soll-preset-30" style="width:auto">30 h</button>
+        <button class="secondary small-btn" id="btn-soll-preset-20" style="width:auto">20 h</button>
+      </div>
+      <div class="card" style="margin-top:.85rem">
+        <label>Vorschau Wochensoll</label>
+        <div class="stat-value" id="soll-preview">40.0 h</div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="secondary" data-close="create-employee-modal">Abbrechen</button>
+      <button class="success" id="btn-create-employee">✓ Mitarbeiter erstellen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: Mitarbeiter bearbeiten ============ -->
+<div id="edit-employee-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <h3>Mitarbeiter bearbeiten
+      <button class="close-x" data-close="edit-employee-modal">×</button></h3>
+    <input type="hidden" id="edit-employee-id">
+    <div class="grid-3">
+      <div class="card"><label>Name *</label><input type="text" id="edit-name"></div>
+      <div class="card"><label>NFC-Badge-ID</label><input type="text" id="edit-badge"></div>
+      <div class="card"><label>Soll Mo</label>
+        <input type="number" id="edit-soll-mon" min="0" max="24" step="0.5"></div>
+      <div class="card"><label>Soll Di</label>
+        <input type="number" id="edit-soll-tue" min="0" max="24" step="0.5"></div>
+      <div class="card"><label>Soll Mi</label>
+        <input type="number" id="edit-soll-wed" min="0" max="24" step="0.5"></div>
+      <div class="card"><label>Soll Do</label>
+        <input type="number" id="edit-soll-thu" min="0" max="24" step="0.5"></div>
+      <div class="card"><label>Soll Fr</label>
+        <input type="number" id="edit-soll-fri" min="0" max="24" step="0.5"></div>
+      <div class="card"><label>Aktiv</label>
+        <select id="edit-active"><option value="1">Ja</option><option value="0">Nein</option></select></div>
+    </div>
+    <div class="modal-actions">
+      <button class="secondary" data-close="edit-employee-modal">Abbrechen</button>
+      <button class="success" id="btn-save-edit">Speichern</button>
+    </div>
+    <h3 style="margin-top:1.2rem">📱 Handy-Login</h3>
+    <p class="small muted" id="edit-login-status" style="margin-top:0"></p>
+    <div class="grid-2">
+      <div class="card"><label>Benutzername</label>
+        <input type="text" id="edit-login-username" autocomplete="off" autocapitalize="none"></div>
+      <div class="card"><label id="edit-login-pw-label">Startpasswort (mind. 6 Zeichen)</label>
+        <input type="text" id="edit-login-password" autocomplete="off"></div>
+    </div>
+    <div id="edit-login-msg" class="small"></div>
+    <div class="modal-actions">
+      <button class="danger" id="btn-remove-login">Login entfernen</button>
+      <button class="accent" id="btn-save-login">Login speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: Mitarbeiter deaktivieren ============ -->
+<div id="delete-employee-modal" class="modal-overlay hidden">
+  <div class="modal narrow">
+    <h3>Mitarbeiter deaktivieren
+      <button class="close-x" data-close="delete-employee-modal">×</button></h3>
+    <p id="delete-confirm-text" class="small"></p>
+    <p class="small muted">Deaktivieren erhält die Historie.</p>
+    <input type="hidden" id="delete-employee-id">
+    <div class="modal-actions">
+      <button class="secondary" data-close="delete-employee-modal">Abbrechen</button>
+      <button class="danger" id="btn-confirm-delete">Ja, deaktivieren</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: Abwesenheit bearbeiten ============ -->
+<div id="edit-absence-modal" class="modal-overlay hidden">
+  <div class="modal narrow">
+    <h3>Abwesenheit bearbeiten
+      <button class="close-x" data-close="edit-absence-modal">×</button></h3>
+    <input type="hidden" id="edit-absence-id">
+    <div class="card" style="margin-bottom:.6rem">
+      <label>Typ</label>
+      <select id="edit-absence-type">
+        <option value="vacation">🏖 Urlaub</option>
+        <option value="sick">🤒 Krankheit</option>
+      </select>
+    </div>
+    <div class="grid-2">
+      <div class="card"><label>Von</label><input type="date" id="edit-absence-start"></div>
+      <div class="card"><label>Bis</label><input type="date" id="edit-absence-end"></div>
+    </div>
+    <div class="card" style="margin-top:.6rem">
+      <label>Umfang</label>
+      <select id="edit-absence-half">
+        <option value="full">Ganzer Tag</option>
+        <option value="morning">Halber Tag (vormittags)</option>
+        <option value="afternoon">Halber Tag (nachmittags)</option>
+      </select>
+    </div>
+    <div class="card" style="margin-top:.6rem">
+      <label>Notiz</label><input type="text" id="edit-absence-note" placeholder="optional">
+    </div>
+    <p class="small muted" style="margin-top:.6rem">
+      Bearbeiten = alten Eintrag löschen + neuen anlegen.
+    </p>
+    <div class="modal-actions">
+      <button class="secondary" data-close="edit-absence-modal">Abbrechen</button>
+      <button class="success" id="btn-save-absence">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: Buchung anlegen/bearbeiten ============ -->
+<div id="booking-modal" class="modal-overlay hidden">
+  <div class="modal narrow">
+    <h3 id="booking-modal-title">Neuer Eintrag
+      <button class="close-x" data-close="booking-modal">×</button></h3>
+    <input type="hidden" id="booking-id">
+
+    <div class="card" id="booking-employee-wrapper" style="margin-bottom:.6rem">
+      <label>Mitarbeiter *</label>
+      <select id="booking-employee"><option value="">– wählen –</option></select>
+    </div>
+
+    <div class="grid-2">
+      <div class="card"><label>Aktion *</label>
+        <select id="booking-action">
+          <option>Kommen</option><option>Gehen</option>
+          <option>Pause Beginn</option><option>Pause Ende</option>
+        </select></div>
+      <div class="card"><label>Quelle</label>
+        <select id="booking-source">
+          <option value="admin">admin</option>
+          <option value="kiosk">kiosk</option>
+          <option value="manual">manual</option>
+        </select></div>
+    </div>
+
+    <div class="grid-2" style="margin-top:.6rem">
+      <div class="card"><label>Datum *</label><input type="date" id="booking-date"></div>
+      <div class="card"><label>Uhrzeit *</label><input type="time" id="booking-time"></div>
+    </div>
+
+    <div class="card" style="margin-top:.6rem">
+      <label>Notiz (Grund der Änderung)</label>
+      <input type="text" id="booking-note" placeholder="z. B. Nachtrag: Ausstempeln vergessen">
+    </div>
+
+    <div id="booking-msg" class="small" style="margin-top:.6rem"></div>
+
+    <div class="modal-actions" style="justify-content:space-between">
+      <button class="danger hidden" id="btn-delete-booking">🗑 Löschen</button>
+      <div style="display:flex;gap:.6rem;margin-left:auto">
+        <button class="secondary" data-close="booking-modal">Abbrechen</button>
+        <button class="success" id="btn-save-booking">Speichern</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: Excel Vorschau ============ -->
+<div id="excel-preview-modal" class="modal-overlay hidden">
+  <div class="modal wide">
+    <h3>Vorschau – Übersicht
+      <button class="close-x" data-close="excel-preview-modal">×</button></h3>
+    <div id="excel-preview-content" class="preview-table">
+      <div class="muted">Lade Daten…</div></div>
+    <div class="modal-actions">
+      <button class="secondary" data-close="excel-preview-modal">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: Admin anlegen ============ -->
+<div id="admin-create-modal" class="modal-overlay hidden">
+  <div class="modal narrow">
+    <h3>Neuer Admin
+      <button class="close-x" data-close="admin-create-modal">×</button></h3>
+    <div class="card"><label>Benutzername *</label>
+      <input type="text" id="admin-new-username" autocomplete="off" autocapitalize="none"></div>
+    <div class="card" style="margin-top:.6rem"><label>Passwort * (mind. 6 Zeichen)</label>
+      <input type="password" id="admin-new-password" autocomplete="new-password"></div>
+    <div class="card" style="margin-top:.6rem"><label>Passwort wiederholen *</label>
+      <input type="password" id="admin-new-password2" autocomplete="new-password"></div>
+    <div id="admin-create-msg" class="small"></div>
+    <div class="modal-actions">
+      <button class="secondary" data-close="admin-create-modal">Abbrechen</button>
+      <button class="success" id="btn-save-admin">✓ Anlegen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: Admin-Passwort setzen ============ -->
+<div id="admin-password-modal" class="modal-overlay hidden">
+  <div class="modal narrow">
+    <h3>Passwort setzen
+      <button class="close-x" data-close="admin-password-modal">×</button></h3>
+    <p class="small" id="admin-password-for"></p>
+    <input type="hidden" id="admin-password-id">
+    <div class="card"><label>Neues Passwort * (mind. 6 Zeichen)</label>
+      <input type="password" id="admin-pw-new" autocomplete="new-password"></div>
+    <div class="card" style="margin-top:.6rem"><label>Wiederholen *</label>
+      <input type="password" id="admin-pw-new2" autocomplete="new-password"></div>
+    <div id="admin-password-msg" class="small"></div>
+    <div class="modal-actions">
+      <button class="secondary" data-close="admin-password-modal">Abbrechen</button>
+      <button class="success" id="btn-save-admin-password">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+/* ============ Helpers ============ */
+function $(id){ return document.getElementById(id); }
+function el(tag, cls, html){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(html != null) e.innerHTML = html;
+  return e;
+}
+function fmtDate(iso){
+  if(!iso) return '–';
+  try{ return new Date(iso).toLocaleString('de-DE',
+    {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+  catch{ return iso; }
+}
+function esc(s){
+  if(s == null) return '';
+  return String(s).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function goLogin(){
+  location.href = '/login?next=' + encodeURIComponent(location.pathname);
+}
+async function fetchJSON(url, options){
+  const r = await fetch(url, Object.assign({cache:'no-store'}, options||{}));
+  if(r.status === 401){ goLogin(); throw new Error('Bitte anmelden'); }
+  let j = null;
+  try{ j = await r.json(); }catch{}
+  if(!r.ok) throw new Error((j && j.detail) || ('HTTP '+r.status));
+  return j;
+}
+async function logout(){
+  try{ await fetch('/api/auth/logout', {method:'POST'}); }catch{}
+  goLogin();
+}
+async function changePassword(){
+  const cur = $('pw-current').value, n1 = $('pw-new').value, n2 = $('pw-new2').value;
+  if(!cur || !n1){ setMsg('pw-msg','✗ Felder ausfüllen','error'); return; }
+  if(n1 !== n2){ setMsg('pw-msg','✗ Neue Passwörter stimmen nicht überein','error'); return; }
+  try{
+    await fetchJSON('/api/auth/password', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({current_password:cur, new_password:n1})});
+    ['pw-current','pw-new','pw-new2'].forEach(id => $(id).value='');
+    setMsg('pw-msg','✓ Passwort geändert','success');
+  }catch(e){ setMsg('pw-msg','✗ '+e.message,'error'); }
+}
+function fmtTime(iso){
+  if(!iso) return '';
+  const d = new Date(iso);
+  return isNaN(d) ? '' : d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+}
+function fmtHM(min){
+  const m = Math.max(0, Math.round(min||0));
+  return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' h';
+}
+function fmtDay(iso){
+  const d = new Date(iso+'T12:00:00');
+  return d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
+}
+function localDay(iso){
+  const d = new Date(iso);
+  if(isNaN(d)) return '';
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+}
+
+/* ============ Anwesenheit heute ============ */
+// Live-Arbeitszeit seit der letzten Buchung weiterrechnen
+function liveWorkMinutes(p){
+  let start = null, total = 0;
+  (p.bookings||[]).forEach(b => {
+    const t = new Date(b.created_at);
+    if(b.action === 'Kommen' || b.action === 'Pause Ende') start = t;
+    else if((b.action === 'Pause Beginn' || b.action === 'Gehen') && start){
+      total += (t - start)/60000; start = null;
+    }
+  });
+  if(start) total += (Date.now() - start)/60000;
+  return total;
+}
+async function loadPresence(){
+  const grid = $('presence-grid');
+  try{
+    const j = await fetchJSON('/api/admin/presence');
+    const list = j.employees || [];
+    const count = s => list.filter(p => p.state === s && !(p.absence && p.absence.half_day==='full')).length;
+    const absent = list.filter(p => p.absence && p.absence.half_day === 'full').length;
+    $('presence-summary').textContent = '– '+count('working')+' da, '+count('pause')+' in Pause, '+
+      count('left')+' gegangen'+(absent ? ', '+absent+' abwesend' : '');
+    if(!list.length){ grid.innerHTML = '<div class="muted small">Keine aktiven Mitarbeiter.</div>'; return; }
+    grid.innerHTML = '';
+    list.forEach(p => {
+      const fullAbsent = p.absence && p.absence.half_day === 'full';
+      let cls = p.state, label, line;
+      if(fullAbsent && p.state === 'out'){
+        cls = 'absent';
+        label = p.absence.absence_type === 'sick' ? '🤒 krank' : '🏖 Urlaub';
+        line = 'ganztägig';
+      } else if(p.state === 'working'){
+        label = '🟢 da'; line = 'seit '+fmtTime(p.first_in);
+      } else if(p.state === 'pause'){
+        label = '☕ Pause'; line = 'seit '+fmtTime(p.since);
+      } else if(p.state === 'left'){
+        label = '⚪ gegangen'; line = fmtTime(p.first_in)+' – '+fmtTime(p.since);
+      } else {
+        label = '– nicht da'; line = p.soll_minutes ? 'Soll heute '+fmtHM(p.soll_minutes) : 'heute frei';
+      }
+      if(p.absence && !fullAbsent){
+        line += ' · ½ '+(p.absence.absence_type === 'sick' ? 'krank' : 'Urlaub');
+      }
+      const worked = p.state === 'out' ? 0 : liveWorkMinutes(p);
+      const pct = p.soll_minutes ? Math.min(100, worked / p.soll_minutes * 100) : 0;
+      const card = el('div', 'presence-card '+cls);
+      card.innerHTML =
+        '<div class="p-name"><span>'+esc(p.name)+'</span><span class="small">'+label+'</span></div>'+
+        '<div class="p-line">'+esc(line)+'</div>'+
+        (p.state !== 'out' ? '<div class="p-line">Gearbeitet '+fmtHM(worked)+
+          (p.soll_minutes ? ' von '+fmtHM(p.soll_minutes) : '')+'</div>'+
+          '<div class="progress"><div style="width:'+pct.toFixed(0)+'%"></div></div>' : '');
+      card.style.cursor = 'pointer';
+      card.title = 'Details öffnen';
+      card.onclick = () => openEmployeeDetails(p.employee_id);
+      grid.appendChild(card);
+    });
+  }catch(e){
+    grid.innerHTML = '<div class="error small">✗ '+esc(e.message)+'</div>';
+  }
+}
+
+/* ============ Handlungsbedarf ============ */
+async function loadAttention(){
+  try{
+    const j = await fetchJSON('/api/admin/attention');
+    const items = j.items || [];
+    $('attention-section').classList.toggle('hidden', !items.length);
+    $('attention-count').textContent = '('+items.length+')';
+    const tb = $('attention-tbody');
+    tb.innerHTML = '';
+    items.forEach(it => {
+      const tr = el('tr');
+      tr.innerHTML =
+        '<td style="white-space:nowrap">'+esc(fmtDay(it.date))+'</td>'+
+        '<td>'+esc(it.name)+'</td>'+
+        '<td class="small">'+it.messages.map(esc).join('<br>')+'</td>'+
+        '<td style="white-space:nowrap"></td>';
+      const bFix = el('button','success small-btn','Nachtragen');
+      const forgotLeave = it.messages.some(m => m.startsWith('Offene Arbeitszeit') || m === 'Offene Pause');
+      bFix.onclick = () => openBookingModal(null, {
+        employee_id: it.employee_id, date: it.date,
+        action: forgotLeave ? 'Gehen' : 'Kommen',
+        note: forgotLeave ? 'Nachtrag: Ausstempeln vergessen' : 'Nachtrag'
+      });
+      const bLog = el('button','secondary small-btn','Buchungen');
+      bLog.onclick = () => showBookingsFor(it.name, it.date);
+      tr.lastChild.append(bFix, document.createTextNode(' '), bLog);
+      tb.appendChild(tr);
+    });
+  }catch(e){ console.warn(e); }
+}
+function showBookingsFor(name, day){
+  $('booking-filter-name').value = name;
+  $('booking-filter-action').value = '';
+  $('booking-filter-from').value = day;
+  $('booking-filter-to').value = day;
+  bookingPage = 0; renderBookings();
+  $('bookings-section').scrollIntoView({behavior:'smooth'});
+}
+async function refreshAfterBookingChange(){
+  await loadBookings();
+  safeCall(loadPresence);
+  safeCall(loadAttention);
+  safeCall(loadMonthReport);
+}
+function toast(msg, type='info'){
+  const t = el('div','toast '+(type||''), esc(msg));
+  $('toast-container').appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateX(120%)';
+    t.style.transition='all .3s'; setTimeout(()=>t.remove(),300); }, 3200);
+}
+function setMsg(id, text, kind){
+  const e = $(id); if(!e) return;
+  e.textContent = text;
+  e.className = 'small ' + (kind==='error' ? 'error' : kind==='success' ? 'success-msg' : '');
+}
+function safeCall(fn){
+  try {
+    const p = fn();
+    if(p && typeof p.catch === 'function') p.catch(e => console.warn(e));
+  } catch(e){ console.warn(e); }
+}
+function pad(n){ return String(n).padStart(2,'0'); }
+function toLocalDateInput(iso){
+  const d = iso ? new Date(iso) : new Date();
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+}
+function toLocalTimeInput(iso){
+  const d = iso ? new Date(iso) : new Date();
+  return pad(d.getHours())+':'+pad(d.getMinutes());
+}
+
+/* ============ Theme ============ */
+function initTheme(){
+  const saved = localStorage.getItem('theme') || 'dark';
+  if(saved === 'light') document.body.classList.add('light');
+  $('btn-theme-toggle').textContent = saved === 'light' ? '☀️' : '🌙';
+}
+function toggleTheme(){
+  const isLight = document.body.classList.toggle('light');
+  localStorage.setItem('theme', isLight ? 'light' : 'dark');
+  $('btn-theme-toggle').textContent = isLight ? '☀️' : '🌙';
+}
+
+/* ============ Modals ============ */
+function openModal(id){ const m = $(id); if(m) m.classList.remove('hidden'); }
+function closeModal(id){ const m = $(id); if(m) m.classList.add('hidden'); }
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-close]');
+  if(c){ closeModal(c.getAttribute('data-close')); return; }
+  if(e.target.classList.contains('modal-overlay')) closeModal(e.target.id);
+});
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){
+    document.querySelectorAll('.modal-overlay:not(.hidden)')
+      .forEach(m => closeModal(m.id));
+  }
+});
+
+/* ============ Tabs (generisch) ============ */
+document.querySelectorAll('.tab').forEach(tab => {
+  if(tab.dataset.view) return; // Wird weiter unten behandelt
+  tab.addEventListener('click', () => {
+    const parent = tab.closest('.modal');
+    if(!parent) return;
+    parent.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    parent.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    const target = $('tab-'+tab.dataset.tab);
+    if(target) target.classList.add('active');
+  });
+});
+
+/* ============ Backend-Status ============ */
+async function checkBackend(){
+  const r = $('backend-reachable');
+  try{ await fetchJSON('/api/health');
+    r.innerHTML = '<span class="success-msg">✓ OK</span>'; }
+  catch{ r.innerHTML = '<span class="error">✗ nicht erreichbar</span>'; }
+}
+
+/* ============ Kiosk ============ */
+async function loadKioskStatus(){
+  try{
+    const j = await fetchJSON('/api/kiosk/status');
+    $('kiosk-state').textContent = j.state || '–';
+    $('kiosk-employee').textContent = j.employee_name || '–';
+    $('kiosk-badge').textContent = j.badge_id || '–';
+    const v = $('stat-kiosk'); const s = $('stat-kiosk-sub');
+    const map = { idle:'🟢 bereit', employee_detected:'👤 Karte erkannt',
+                  unknown:'❓ unbekannte Karte', booked:'✅ gebucht' };
+    v.textContent = map[j.state] || (j.state || '–');
+    s.textContent = j.employee_name || (j.badge_id ? 'Badge: '+j.badge_id : 'kein Mitarbeiter');
+  }catch{ $('kiosk-state').textContent = 'nicht erreichbar'; }
+}
+async function resetNfc(){
+  const m = $('nfc-reset-msg');
+  try{ await fetchJSON('/api/admin/nfc/reset', {method:'POST'});
+    m.textContent = '✓ OK'; m.className = 'small success-msg';
+    setTimeout(()=>m.textContent='', 3000);
+  }catch{ m.textContent = '✗ Fehler'; m.className='small error'; }
+}
+async function refreshKiosk(){
+  const m = $('kiosk-refresh-msg');
+  try{ await fetchJSON('/api/kiosk/refresh', {method:'POST'});
+    if(m){ m.textContent = '✓ gesendet'; m.className = 'small success-msg';
+           setTimeout(()=>m.textContent='', 3000); }
+    toast('Kiosk-Neuladen signalisiert','success');
+  }catch(e){
+    if(m){ m.textContent = '✗ Fehler'; m.className = 'small error'; }
+    toast('Fehler: '+e.message,'error');
+  }
+}
+
+/* ============ Mitarbeiter ============ */
+let allEmployees = [];
+async function loadEmployees(){
+  const tb = $('employees-tbody');
+  try{
+    const j = await fetchJSON('/api/employees');
+    allEmployees = j.employees || [];
+    renderEmployees();
+    updateStatEmployees();
+  }catch(e){
+    tb.innerHTML = '<tr><td colspan="7" class="error">✗ Backend nicht erreichbar</td></tr>';
+  }
+}
+function updateStatEmployees(){
+  const total = allEmployees.length;
+  const active = allEmployees.filter(e => e.active).length;
+  $('stat-emp').textContent = total;
+  $('stat-active').textContent = active;
+  $('stat-active-sub').textContent = total ? Math.round(active/total*100)+'% aktiv' : '–';
+  $('stat-emp-sub').textContent = (total-active)+' inaktiv';
+}
+function weeklySoll(emp){
+  return (emp.soll_monday||0)+(emp.soll_tuesday||0)+(emp.soll_wednesday||0)
+       + (emp.soll_thursday||0)+(emp.soll_friday||0);
+}
+function renderEmployees(){
+  const tb = $('employees-tbody');
+  const q = ($('employee-filter').value || '').toLowerCase().trim();
+  const onlyActive = $('filter-active-only').checked;
+  const list = allEmployees.filter(e => {
+    if(onlyActive && !e.active) return false;
+    if(!q) return true;
+    return (e.name||'').toLowerCase().includes(q) ||
+           (e.badge_id||'').toLowerCase().includes(q);
+  });
+  $('employee-count').textContent = '('+list.length+' / '+allEmployees.length+')';
+  if(!list.length){
+    tb.innerHTML = '<tr><td colspan="7" class="muted">Keine Mitarbeiter gefunden.</td></tr>';
+    return;
+  }
+  tb.innerHTML = '';
+  list.forEach(emp => {
+    const tr = el('tr','clickable-row');
+    tr.onclick = e => { if(!e.target.closest('button')) openEmployeeDetails(emp.id); };
+    tr.innerHTML =
+      '<td>'+emp.id+'</td>'+
+      '<td>'+esc(emp.name)+'</td>'+
+      '<td>'+(emp.badge_id?'<span class="badge batch">'+esc(emp.badge_id)+'</span>':'–')+'</td>'+
+      '<td>'+weeklySoll(emp).toFixed(1)+' h</td>'+
+      '<td><span class="badge '+(emp.active?'active':'inactive')+'">'+
+        (emp.active?'aktiv':'inaktiv')+'</span></td>'+
+      '<td class="small muted">'+fmtDate(emp.created_at)+'</td>'+
+      '<td></td>';
+    const td = tr.lastChild;
+    const bEdit = el('button','secondary small-btn','Bearbeiten');
+    bEdit.onclick = e => { e.stopPropagation(); openEditModal(emp.id); };
+    const bDel = el('button','danger small-btn', emp.active?'Deaktivieren':'Inaktiv');
+    bDel.disabled = !emp.active;
+    bDel.onclick = e => { e.stopPropagation(); openDeleteModal(emp.id); };
+    const bDet = el('button','small-btn','Details');
+    bDet.onclick = e => { e.stopPropagation(); openEmployeeDetails(emp.id); };
+    const bLink = el('button','secondary small-btn','📱 Link');
+    bLink.title = 'Link zur Handyseite kopieren';
+    bLink.onclick = e => { e.stopPropagation(); copyMobileLink(emp); };
+    td.append(bEdit, document.createTextNode(' '), bDel,
+              document.createTextNode(' '), bDet,
+              document.createTextNode(' '), bLink);
+    tb.appendChild(tr);
+  });
+}
+
+function copyMobileLink(emp){
+  const url = location.origin + '/' + emp.slug;
+  const done = () => toast('Link kopiert: '+url, 'success');
+  // Zwischenablage gibt es nur über https; im LAN (http) Link zum Kopieren anzeigen
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(url).then(done, () => prompt('Link zur Handyseite:', url));
+  } else {
+    prompt('Link zur Handyseite:', url);
+  }
+}
+
+/* ============ Erstellen ============ */
+function resetCreateForm(){
+  ['new-employee-name','new-employee-badge','new-employee-badge-nfc']
+    .forEach(id => { const e=$(id); if(e) e.value=''; });
+  ['new-employee-soll-mon','new-employee-soll-tue','new-employee-soll-wed',
+   'new-employee-soll-thu','new-employee-soll-fri']
+    .forEach(id => { const e=$(id); if(e) e.value=8; });
+  const st = $('scan-status'); if(st) st.textContent = 'Scanner bereit';
+  const sb = $('scanner-box'); if(sb) sb.classList.remove('scanning','success');
+  updateSollPreview();
+  document.querySelectorAll('#create-employee-modal .tab').forEach((t,i) =>
+    t.classList.toggle('active', i===0));
+  document.querySelectorAll('#create-employee-modal .tab-content').forEach((c,i) =>
+    c.classList.toggle('active', i===0));
+}
+function updateSollPreview(){
+  const v = ['new-employee-soll-mon','new-employee-soll-tue','new-employee-soll-wed',
+             'new-employee-soll-thu','new-employee-soll-fri']
+            .reduce((s,id)=> s + (parseFloat($(id).value)||0), 0);
+  const p = $('soll-preview'); if(p) p.textContent = v.toFixed(1)+' h';
+}
+function setSoll(h){
+  ['new-employee-soll-mon','new-employee-soll-tue','new-employee-soll-wed',
+   'new-employee-soll-thu','new-employee-soll-fri']
+    .forEach(id => { const e = $(id); if(e) e.value = h; });
+  updateSollPreview();
+}
+async function createEmployee(){
+  const name = $('new-employee-name').value.trim();
+  if(!name){ toast('Name ist erforderlich','error'); return; }
+  let badge = $('new-employee-badge').value.trim();
+  const nfcBadge = $('new-employee-badge-nfc').value.trim();
+  if(!badge && nfcBadge) badge = nfcBadge;
+
+  const btn = $('btn-create-employee');
+  btn.disabled = true;
+  try{
+    await fetchJSON('/api/employees', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        name,
+        badge_id: badge || null,
+        soll_monday:    parseFloat($('new-employee-soll-mon').value)||0,
+        soll_tuesday:   parseFloat($('new-employee-soll-tue').value)||0,
+        soll_wednesday: parseFloat($('new-employee-soll-wed').value)||0,
+        soll_thursday:  parseFloat($('new-employee-soll-thu').value)||0,
+        soll_friday:    parseFloat($('new-employee-soll-fri').value)||0
+      })});
+    toast('Mitarbeiter erstellt: '+name,'success');
+    closeModal('create-employee-modal');
+    resetCreateForm();
+    loadEmployees();
+    safeCall(loadMonthReport);
+  }catch(e){
+    toast('Fehler: '+e.message,'error');
+  }finally{ btn.disabled = false; }
+}
+
+/* ============ Edit ============ */
+function openEditModal(id){
+  const emp = allEmployees.find(x=>x.id===id); if(!emp) return;
+  $('edit-employee-id').value = emp.id;
+  $('edit-name').value = emp.name;
+  $('edit-badge').value = emp.badge_id||'';
+  $('edit-soll-mon').value = emp.soll_monday||0;
+  $('edit-soll-tue').value = emp.soll_tuesday||0;
+  $('edit-soll-wed').value = emp.soll_wednesday||0;
+  $('edit-soll-thu').value = emp.soll_thursday||0;
+  $('edit-soll-fri').value = emp.soll_friday||0;
+  $('edit-active').value = emp.active ? '1':'0';
+  fillLoginFields(emp);
+  openModal('edit-employee-modal');
+}
+async function saveEdit(){
+  const id = parseInt($('edit-employee-id').value);
+  const name = $('edit-name').value.trim();
+  if(!name){ toast('Name erforderlich','error'); return; }
+  try{
+    await fetchJSON('/api/employees/'+id, {method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        name,
+        badge_id: $('edit-badge').value.trim()||null,
+        soll_monday:    parseFloat($('edit-soll-mon').value)||0,
+        soll_tuesday:   parseFloat($('edit-soll-tue').value)||0,
+        soll_wednesday: parseFloat($('edit-soll-wed').value)||0,
+        soll_thursday:  parseFloat($('edit-soll-thu').value)||0,
+        soll_friday:    parseFloat($('edit-soll-fri').value)||0,
+        active: parseInt($('edit-active').value)
+      })});
+    toast('Gespeichert','success');
+    closeModal('edit-employee-modal');
+    loadEmployees();
+  }catch(e){ toast('Fehler: '+e.message,'error'); }
+}
+
+/* ============ Delete ============ */
+function openDeleteModal(id){
+  const emp = allEmployees.find(x=>x.id===id); if(!emp) return;
+  $('delete-employee-id').value = id;
+  $('delete-confirm-text').textContent = '"'+emp.name+'" wird deaktiviert.';
+  openModal('delete-employee-modal');
+}
+async function confirmDelete(){
+  const id = parseInt($('delete-employee-id').value);
+  try{
+    await fetchJSON('/api/employees/'+id, {method:'DELETE'});
+    toast('Mitarbeiter deaktiviert','success');
+    closeModal('delete-employee-modal');
+    loadEmployees();
+  }catch(e){ toast('Fehler: '+e.message,'error'); }
+}
+
+/* ============ Details ============ */
+let currentEmployeeId = null;
+let currentDetails = null;
+function initDetailMonth(){
+  const sel = $('detail-month');
+  if(!sel) return;
+  sel.innerHTML = '';
+  for(let i=1;i<=12;i++){
+    const o = el('option', null, ['Januar','Februar','März','April','Mai','Juni',
+      'Juli','August','September','Oktober','November','Dezember'][i-1]);
+    o.value = i; sel.appendChild(o);
+  }
+}
+function openEmployeeDetails(id){
+  currentEmployeeId = id;
+  $('employee-details-section').classList.remove('hidden');
+  $('detail-month').value = new Date().getMonth()+1;
+  $('detail-year').value = new Date().getFullYear();
+  const emp = allEmployees.find(x=>x.id===id);
+  if(emp){
+    $('detail-employee-name').textContent = emp.name;
+    const parts = ['ID='+emp.id];
+    if(emp.badge_id) parts.push('Badge='+emp.badge_id);
+    $('detail-employee-meta').textContent = parts.join(', ');
+  }
+  loadDetails(id);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+async function loadDetails(id){
+  const box = $('existing-entries');
+  try{
+    const year = $('detail-year').value, month = $('detail-month').value;
+    const j = await fetchJSON('/api/employees/'+id+'/details?year='+year+'&month='+month);
+    currentDetails = j;
+    renderExistingEntries(j);
+    renderMonthReport(j.month_report);
+  }catch(e){ box.textContent = '✗ Fehler: '+e.message; }
+}
+function renderExistingEntries(j){
+  const box = $('existing-entries');
+  let html = '';
+  if((j.absences||[]).length){
+    html += '<ul class="small" style="margin:.4rem 0 .8rem 1.2rem">';
+    j.absences.forEach(a=>{
+      const halfLabel = a.half_day==='morning' ? ' (VM)'
+                      : a.half_day==='afternoon' ? ' (NM)' : '';
+      html += '<li>'+(a.absence_type==='vacation'?'🏖 Urlaub':'🤒 Krankheit')+
+        ': '+esc(a.start_date)+' bis '+esc(a.end_date)+halfLabel+
+        (a.note?' <span class="muted">('+esc(a.note)+')</span>':'')+
+        ' <button class="secondary small-btn" data-edit-absence="'+a.id+'">Bearbeiten</button>'+
+        ' <button class="danger small-btn" data-del-absence="'+a.id+'">Löschen</button></li>';
+    });
+    html += '</ul>';
+  } else html += '<span class="muted">Keine Abwesenheiten.</span>';
+
+  box.innerHTML = html;
+  box.querySelectorAll('[data-del-absence]').forEach(b =>
+    b.onclick = ()=> deleteAbsence(parseInt(b.dataset.delAbsence)));
+  box.querySelectorAll('[data-edit-absence]').forEach(b =>
+    b.onclick = ()=> openEditAbsence(parseInt(b.dataset.editAbsence)));
+}
+function renderMonthReport(rep){
+  const box = $('month-report');
+  if(!rep){ box.textContent = '–'; return; }
+  const otClass = rep.overtime_minutes < 0 ? 'neg' : 'pos';
+  box.innerHTML =
+    '<div class="grid-4">'+
+    '<div class="stat-card"><div class="stat-label">Soll</div><div class="stat-value">'+esc(rep.soll_formatted||'–')+'</div></div>'+
+    '<div class="stat-card"><div class="stat-label">Ist</div><div class="stat-value">'+esc(rep.work_formatted||'–')+'</div></div>'+
+    '<div class="stat-card"><div class="stat-label">Pause</div><div class="stat-value">'+esc(rep.break_formatted||'–')+'</div></div>'+
+    '<div class="stat-card"><div class="stat-label">Überstunden</div><div class="stat-value">'+esc(rep.overtime_formatted||'–')+'</div></div>'+
+    '</div>';
+}
+async function deleteAbsence(id){
+  if(!confirm('Eintrag löschen?')) return;
+  try{ await fetchJSON('/api/absences/'+id, {method:'DELETE'});
+       loadDetails(currentEmployeeId); }
+  catch(e){ toast('Fehler: '+e.message,'error'); }
+}
+function openEditAbsence(id){
+  const a = (currentDetails?.absences||[]).find(x=>x.id===id); if(!a) return;
+  $('edit-absence-id').value = a.id;
+  $('edit-absence-type').value = a.absence_type;
+  $('edit-absence-start').value = a.start_date;
+  $('edit-absence-end').value = a.end_date;
+  $('edit-absence-half').value = a.half_day || 'full';
+  $('edit-absence-note').value = a.note||'';
+  openModal('edit-absence-modal');
+}
+async function saveEditAbsence(){
+  const id = parseInt($('edit-absence-id').value);
+  const type = $('edit-absence-type').value;
+  const start = $('edit-absence-start').value;
+  const end = $('edit-absence-end').value;
+  const half_day = $('edit-absence-half').value;
+  const note = $('edit-absence-note').value.trim();
+  if(!start||!end){ toast('Start/Ende erforderlich','error'); return; }
+  try{
+    await fetchJSON('/api/absences/'+id, {method:'DELETE'});
+    await fetchJSON('/api/employees/'+currentEmployeeId+'/absences', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({absence_type:type, start_date:start, end_date:end, note, half_day})});
+    toast('Gespeichert','success');
+    closeModal('edit-absence-modal');
+    loadDetails(currentEmployeeId);
+  }catch(e){ toast('Fehler: '+e.message,'error'); }
+}
+async function addVacation(){
+  const start = $('vacation-start').value, end = $('vacation-end').value;
+  const note = $('vacation-note').value.trim();
+  const half = $('vacation-half').value;
+  if(!start||!end){ setMsg('vacation-msg','✗ Start/Ende erforderlich','error'); return; }
+  try{
+    await fetchJSON('/api/employees/'+currentEmployeeId+'/absences', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({absence_type:'vacation', start_date:start, end_date:end,
+                            note, half_day:half})});
+    setMsg('vacation-msg','✓ Urlaub gespeichert','success');
+    $('vacation-start').value='';$('vacation-end').value='';$('vacation-note').value='';
+    $('vacation-half').value='full';
+    loadDetails(currentEmployeeId);
+  }catch(e){ setMsg('vacation-msg','✗ '+e.message,'error'); }
+}
+async function addSick(){
+  const start = $('sick-start').value, end = $('sick-end').value;
+  const note = $('sick-note').value.trim();
+  const half = $('sick-half').value;
+  if(!start||!end){ setMsg('sick-msg','✗ Start/Ende erforderlich','error'); return; }
+  try{
+    await fetchJSON('/api/employees/'+currentEmployeeId+'/absences', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({absence_type:'sick', start_date:start, end_date:end,
+                            note, half_day:half})});
+    setMsg('sick-msg','✓ Krankheit gespeichert','success');
+    $('sick-start').value='';$('sick-end').value='';$('sick-note').value='';
+    $('sick-half').value='full';
+    loadDetails(currentEmployeeId);
+  }catch(e){ setMsg('sick-msg','✗ '+e.message,'error'); }
+}
+
+/* ============ NFC-Scan ============ */
+let scanInterval = null;
+let scanActive = false;
+let scanBaseline = null;
+async function startScan(){
+  scanActive = true;
+  $('scanner-box').classList.add('scanning');
+  $('scanner-box').classList.remove('success');
+  $('scan-status').textContent = '🔴 Scanner aktiv – Badge an Kiosk halten…';
+  $('btn-scan-start').disabled = true;
+  $('btn-scan-stop').disabled = false;
+  try{
+    await fetchJSON('/api/admin/nfc/reset', {method:'POST'});
+    const j = await fetchJSON('/api/kiosk/status');
+    scanBaseline = j.badge_id || null;
+  }catch{ scanBaseline = null; }
+  clearInterval(scanInterval);
+  scanInterval = setInterval(pollScan, 1000);
+}
+async function stopScan(){
+  scanActive = false;
+  clearInterval(scanInterval);
+  scanInterval = null;
+  $('scanner-box').classList.remove('scanning');
+  $('scan-status').textContent = 'Scanner bereit';
+  $('btn-scan-start').disabled = false;
+  $('btn-scan-stop').disabled = true;
+}
+async function pollScan(){
+  if(!scanActive) return;
+  try{
+    const j = await fetchJSON('/api/kiosk/status');
+    if(j.badge_id && j.badge_id !== scanBaseline){
+      $('new-employee-badge-nfc').value = j.badge_id;
+      $('scanner-box').classList.remove('scanning');
+      $('scanner-box').classList.add('success');
+      $('scan-status').textContent = '✓ Badge erkannt: '+j.badge_id;
+      stopScan();
+      $('scanner-box').classList.add('success');
+      $('scan-status').textContent = '✓ Badge erkannt: '+j.badge_id;
+      toast('Badge gescannt: '+j.badge_id,'success');
+    }
+  }catch{}
+}
+
+/* ============ Auswertung: Monat / Woche ============ */
+let reportView = 'month';
+function initReportMonthYear(){
+  const ms = $('report-month'), yi = $('report-year');
+  const today = new Date();
+  ms.innerHTML = '';
+  for(let i=1;i<=12;i++){
+    const o = el('option', null,
+      ['Januar','Februar','März','April','Mai','Juni',
+       'Juli','August','September','Oktober','November','Dezember'][i-1]);
+    o.value = i;
+    if(i === today.getMonth()+1) o.selected = true;
+    ms.appendChild(o);
+  }
+  yi.value = today.getFullYear();
+  const isoWeek = getISOWeek(today);
+  $('report-week').value = isoWeek;
+  $('report-week-year').value = today.getFullYear();
+}
+function getISOWeek(d){
+  const target = new Date(d.valueOf());
+  const dayNr = (d.getDay() + 6) % 7;
+  target.setDate(target.getDate() - dayNr + 3);
+  const firstThursday = target.valueOf();
+  target.setMonth(0, 1);
+  if(target.getDay() !== 4){
+    target.setMonth(0, 1 + ((4 - target.getDay()) + 7) % 7);
+  }
+  return 1 + Math.ceil((firstThursday - target) / 604800000);
+}
+function switchReportView(view){
+  reportView = view;
+  $('tab-month').classList.toggle('active', view === 'month');
+  $('tab-week').classList.toggle('active', view === 'week');
+  $('view-month').classList.toggle('hidden', view !== 'month');
+  $('view-week').classList.toggle('hidden', view !== 'week');
+  if(view === 'month') loadMonthReport(); else loadWeekReport();
+}
+function renderReportRows(tbody, employees, extraHeader){
+  tbody.innerHTML = '';
+  let totalOpen = 0;
+  employees.forEach(emp => {
+    const tr = el('tr');
+    const openDays = (emp.open_days||[]);
+    totalOpen += openDays.length;
+    const deltaClass = emp.overtime_minutes < 0 ? 'neg' : 'pos';
+    const deltaLabel = emp.overtime_formatted || '–';
+    tr.innerHTML =
+      '<td>'+esc(emp.name)+'</td>'+
+      '<td><span class="badge '+(emp.active?'active':'inactive')+'">'+
+        (emp.active?'aktiv':'inaktiv')+'</span></td>'+
+      '<td>'+(emp.weekly_soll_hours!=null?emp.weekly_soll_hours.toFixed(1)+' h':'–')+'</td>'+
+      '<td>'+(emp.soll_formatted||'–')+'</td>'+
+      '<td>'+(emp.work_formatted||'–')+'</td>'+
+      '<td>'+(emp.break_formatted||'–')+'</td>'+
+      '<td><span class="badge '+deltaClass+'">'+esc(deltaLabel)+'</span></td>'+
+      '<td>'+(openDays.length>0?'<span class="badge inactive">'+openDays.length+'</span>':'–')+'</td>'+
+      '<td></td>';
+    const b = el('button','secondary small-btn','Details');
+    b.onclick = ()=> openEmployeeDetails(emp.employee_id);
+    tr.lastChild.appendChild(b);
+    tbody.appendChild(tr);
+  });
+  $('stat-open').textContent = totalOpen;
+}
+async function loadMonthReport(){
+  const tb = $('month-tbody');
+  try{
+    const j = await fetchJSON('/api/reports/month?year='+
+      $('report-year').value+'&month='+$('report-month').value);
+    if(!j.employees.length){
+      tb.innerHTML = '<tr><td colspan="9" class="muted">Keine Daten.</td></tr>'; return;
+    }
+    renderReportRows(tb, j.employees);
+    $('stat-open-sub').textContent = j.month_name+' '+j.year;
+  }catch(e){
+    tb.innerHTML = '<tr><td colspan="9" class="error">✗ Fehler: '+esc(e.message)+'</td></tr>';
+  }
+}
+async function loadWeekReport(){
+  const tb = $('month-tbody');
+  try{
+    const j = await fetchJSON('/api/reports/week?year='+
+      $('report-week-year').value+'&week='+$('report-week').value);
+    $('week-range').textContent = j.start_date+' – '+j.end_date;
+    if(!j.employees.length){
+      tb.innerHTML = '<tr><td colspan="9" class="muted">Keine Daten.</td></tr>'; return;
+    }
+    renderReportRows(tb, j.employees);
+    $('stat-open-sub').textContent = 'KW '+j.week+' '+j.year;
+  }catch(e){
+    tb.innerHTML = '<tr><td colspan="9" class="error">✗ Fehler: '+esc(e.message)+'</td></tr>';
+  }
+}
+
+/* ============ Exporte ============ */
+async function excelExport(){
+  const msg = $('excel-msg');
+  const year = $('report-year').value, month = $('report-month').value;
+  try{
+    const r = await fetch('/api/reports/month/excel?year='+year+'&month='+month,
+      {cache:'no-store'});
+    if(r.status === 401){ goLogin(); return; }
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'zeiterfassung_'+year+'_'+String(month).padStart(2,'0')+'.xlsx';
+    a.click(); URL.revokeObjectURL(a.href);
+    msg.textContent='✓ Download gestartet'; msg.className='small success-msg';
+    setTimeout(()=>msg.textContent='',3000);
+  }catch(e){ msg.textContent='✗ '+e.message; msg.className='small error'; }
+}
+async function pdfExport(){
+  const msg = $('excel-msg');
+  const year = $('report-year').value, month = $('report-month').value;
+  try{
+    const r = await fetch('/api/reports/month/pdf?year='+year+'&month='+month,
+      {cache:'no-store'});
+    if(r.status === 401){ goLogin(); return; }
+    if(!r.ok){
+      let detail = 'HTTP '+r.status;
+      try{ const j = await r.json(); detail = j.detail || detail; }catch{}
+      throw new Error(detail);
+    }
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'zeiterfassung_'+year+'_'+String(month).padStart(2,'0')+'.pdf';
+    a.click(); URL.revokeObjectURL(a.href);
+    msg.textContent='✓ PDF heruntergeladen'; msg.className='small success-msg';
+    setTimeout(()=>msg.textContent='',3000);
+  }catch(e){ msg.textContent='✗ '+e.message; msg.className='small error'; }
+}
+async function csvExport(){
+  const msg = $('excel-msg');
+  try{
+    const j = await fetchJSON('/api/reports/month?year='+
+      $('report-year').value+'&month='+$('report-month').value);
+    const rows = [
+      ['Mitarbeiter-ID','Name','Aktiv','Wochensoll','Soll','Ist','Pause',
+       'Überstunden','Offene Tage']
+    ];
+    j.employees.forEach(e => {
+      rows.push([
+        e.employee_id, e.name, e.active?'Ja':'Nein',
+        (e.weekly_soll_hours||0).toFixed(2),
+        e.soll_formatted, e.work_formatted, e.break_formatted,
+        e.overtime_formatted, (e.open_days||[]).join(', ')
+      ]);
+    });
+    const csv = rows.map(r => r.map(v =>
+      '"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(';')).join('\n');
+    const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'zeiterfassung_'+$('report-year').value+'_'+
+      String($('report-month').value).padStart(2,'0')+'.csv';
+    a.click(); URL.revokeObjectURL(a.href);
+    msg.textContent='✓ CSV heruntergeladen'; msg.className='small success-msg';
+    setTimeout(()=>msg.textContent='',3000);
+  }catch(e){ msg.textContent='✗ '+e.message; msg.className='small error'; }
+}
+async function excelPreview(){
+  openModal('excel-preview-modal');
+  const content = $('excel-preview-content');
+  content.innerHTML = '<div class="muted">Lade Daten…</div>';
+  try{
+    const j = await fetchJSON('/api/reports/month?year='+
+      $('report-year').value+'&month='+$('report-month').value);
+    let html = '<table><thead><tr><th>Mitarbeiter</th><th>Aktiv</th><th>Soll</th>'+
+               '<th>Ist</th><th>Pause</th><th>Überstunden</th><th>Offene Tage</th>'+
+               '</tr></thead><tbody>';
+    j.employees.forEach(e => {
+      html += '<tr><td>'+esc(e.name)+'</td>'+
+        '<td>'+(e.active?'Ja':'Nein')+'</td>'+
+        '<td>'+esc(e.soll_formatted||'')+'</td>'+
+        '<td>'+esc(e.work_formatted||'')+'</td>'+
+        '<td>'+esc(e.break_formatted||'')+'</td>'+
+        '<td>'+esc(e.overtime_formatted||'')+'</td>'+
+        '<td>'+esc((e.open_days||[]).join(', ')||'–')+'</td></tr>';
+    });
+    html += '</tbody></table>';
+    content.innerHTML = html;
+  }catch(e){ content.innerHTML = '<div class="error">✗ '+esc(e.message)+'</div>'; }
+}
+
+/* ============ Log / Buchungen ============ */
+let allBookings = [];
+let bookingPage = 0;
+async function loadBookings(){
+  const tb = $('bookings-tbody');
+  try{
+    const j = await fetchJSON('/api/bookings');
+    allBookings = j.bookings || [];
+    renderBookings();
+    updateStatBookings();
+    populateBookingEmployeeSelect();
+  }catch(e){
+    tb.innerHTML = '<tr><td colspan="7" class="error">✗ Backend nicht erreichbar</td></tr>';
+  }
+}
+function updateStatBookings(){
+  const today = new Date().toDateString();
+  const todayCount = allBookings.filter(b => {
+    try{ return new Date(b.created_at).toDateString() === today; }
+    catch{ return false; }
+  }).length;
+  $('stat-bookings').textContent = todayCount;
+  $('stat-bookings-sub').textContent = 'letzte 500 gesamt: '+allBookings.length;
+}
+function populateBookingEmployeeSelect(){
+  const sel = $('booking-employee');
+  if(!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">– wählen –</option>';
+  // Inaktive mit aufführen, damit alte Buchungen beim Bearbeiten ihren Namen zeigen
+  allEmployees.forEach(e => {
+    const o = el('option', null, esc(e.name) + (e.active ? '' : ' (inaktiv)'));
+    o.value = e.id;
+    sel.appendChild(o);
+  });
+  if(prev) sel.value = prev;
+}
+function filteredBookings(){
+  const name = ($('booking-filter-name').value||'').toLowerCase().trim();
+  const action = $('booking-filter-action').value;
+  const from = $('booking-filter-from').value;
+  const to = $('booking-filter-to').value;
+  return allBookings.filter(b => {
+    if(name && !(b.employee_name||'').toLowerCase().includes(name)) return false;
+    if(action && b.action !== action) return false;
+    if(from || to){
+      // lokales Datum, nicht UTC (sonst rutschen Buchungen kurz nach Mitternacht)
+      const d = localDay(b.created_at);
+      if(from && d < from) return false;
+      if(to && d > to) return false;
+    }
+    return true;
+  });
+}
+function renderBookings(){
+  const tb = $('bookings-tbody');
+  const list = filteredBookings();
+  const size = parseInt($('booking-page-size').value)||50;
+  const pages = Math.max(1, Math.ceil(list.length / size));
+  if(bookingPage >= pages) bookingPage = pages-1;
+  if(bookingPage < 0) bookingPage = 0;
+  const slice = list.slice(bookingPage*size, (bookingPage+1)*size);
+  $('booking-page-info').textContent = 'Seite '+(bookingPage+1)+' / '+pages+
+    ' ('+list.length+' Buchungen)';
+  if(!slice.length){
+    tb.innerHTML = '<tr><td colspan="7" class="muted">Keine Buchungen gefunden.</td></tr>';
+    return;
+  }
+  tb.innerHTML = '';
+  slice.forEach(b => {
+    const tr = el('tr');
+    tr.innerHTML =
+      '<td>'+(b.id||'')+'</td>'+
+      '<td>'+esc(b.employee_name||'–')+'</td>'+
+      '<td>'+esc(b.action||'')+'</td>'+
+      '<td>'+esc(b.source||'')+'</td>'+
+      '<td class="small">'+esc(b.note||'')+'</td>'+
+      '<td class="small muted">'+fmtDate(b.created_at)+'</td>'+
+      '<td></td>';
+    const btn = el('button','secondary small-btn','✎ Bearbeiten');
+    btn.onclick = () => openBookingModal(b.id);
+    tr.lastChild.appendChild(btn);
+    tb.appendChild(tr);
+  });
+}
+function openBookingModal(id, prefill){
+  populateBookingEmployeeSelect();
+  if(id){
+    const b = allBookings.find(x=>x.id===id); if(!b) return;
+    $('booking-modal-title').innerHTML = 'Buchung bearbeiten '+
+      '<button class="close-x" data-close="booking-modal">×</button>';
+    $('booking-id').value = b.id;
+    $('booking-employee').value = b.employee_id || '';
+    $('booking-employee').disabled = true;
+    $('booking-action').value = b.action || 'Kommen';
+    $('booking-source').value = b.source || 'admin';
+    $('booking-date').value = toLocalDateInput(b.created_at);
+    $('booking-time').value = toLocalTimeInput(b.created_at);
+    $('booking-note').value = b.note || '';
+    $('btn-delete-booking').classList.remove('hidden');
+  } else {
+    $('booking-modal-title').innerHTML = 'Neuer Eintrag '+
+      '<button class="close-x" data-close="booking-modal">×</button>';
+    $('booking-id').value = '';
+    $('booking-employee').value = '';
+    $('booking-employee').disabled = false;
+    $('booking-action').value = 'Kommen';
+    $('booking-source').value = 'admin';
+    const now = new Date();
+    $('booking-date').value = toLocalDateInput(now.toISOString());
+    $('booking-time').value = toLocalTimeInput(now.toISOString());
+    $('booking-note').value = '';
+    $('btn-delete-booking').classList.add('hidden');
+    if(prefill){
+      if(prefill.employee_id) $('booking-employee').value = prefill.employee_id;
+      if(prefill.date){
+        $('booking-date').value = prefill.date;
+        $('booking-time').value = prefill.action === 'Gehen' ? '16:00' : '08:00';
+      }
+      if(prefill.action) $('booking-action').value = prefill.action;
+      if(prefill.note) $('booking-note').value = prefill.note;
+    }
+  }
+  setMsg('booking-msg','');
+  openModal('booking-modal');
+}
+function bookingToISO(){
+  const d = $('booking-date').value;
+  const t = $('booking-time').value;
+  if(!d || !t) return null;
+  // Lokale Zeit → ISO (mit Zeitzone)
+  const local = new Date(d+'T'+t+':00');
+  if(isNaN(local.getTime())) return null;
+  return local.toISOString();
+}
+async function saveBooking(){
+  const id = $('booking-id').value;
+  const iso = bookingToISO();
+  if(!iso){ setMsg('booking-msg','✗ Datum/Uhrzeit erforderlich','error'); return; }
+  const action = $('booking-action').value;
+  const source = $('booking-source').value;
+  const note = $('booking-note').value.trim();
+
+  try{
+    if(id){
+      await fetchJSON('/api/bookings/'+id, {method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({action, source, created_at: iso, note})});
+      toast('Buchung gespeichert','success');
+    } else {
+      const employeeId = parseInt($('booking-employee').value);
+      if(!employeeId){ setMsg('booking-msg','✗ Mitarbeiter erforderlich','error'); return; }
+      if(!note){ setMsg('booking-msg','✗ Notiz erforderlich (Grund der Änderung)','error'); return; }
+      await fetchJSON('/api/bookings', {method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({employee_id: employeeId, action, source,
+                              created_at: iso, note})});
+      toast('Eintrag angelegt','success');
+    }
+    closeModal('booking-modal');
+    refreshAfterBookingChange();
+  }catch(e){
+    setMsg('booking-msg','✗ '+e.message,'error');
+  }
+}
+async function deleteBooking(){
+  const id = parseInt($('booking-id').value);
+  if(!id) return;
+  if(!confirm('Buchung wirklich löschen?')) return;
+  try{
+    await fetchJSON('/api/bookings/'+id, {method:'DELETE'});
+    toast('Buchung gelöscht','success');
+    closeModal('booking-modal');
+    refreshAfterBookingChange();
+  }catch(e){ setMsg('booking-msg','✗ '+e.message,'error'); }
+}
+
+/* ============ Backup / Restore ============ */
+async function backup(){
+  try{
+    const data = await fetchJSON('/api/backup');
+    const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'zeiterfassung_backup_'+new Date().toISOString().slice(0,10)+'.json';
+    a.click(); URL.revokeObjectURL(a.href);
+    toast('Backup heruntergeladen','success');
+  }catch(e){ toast('Fehler: '+e.message,'error'); }
+}
+function triggerRestore(){ $('restore-file').click(); }
+async function handleRestoreFile(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  try{
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if(!data.employees || !data.employees.length){
+      toast('Keine Mitarbeiter in Datei','error'); return;
+    }
+    if(!confirm(data.employees.length+' Mitarbeiter importieren? '+
+                'Bereits existierende Namen/Badges werden übersprungen.')) return;
+    const r = await fetchJSON('/api/restore', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data)});
+    toast('Restore: '+r.imported+' OK, '+r.skipped+' übersprungen','success');
+    loadEmployees();
+  }catch(e){ toast('Fehler: '+e.message,'error'); }
+  finally{ ev.target.value=''; }
+}
+
+/* =========================================================
+   Init
+   ========================================================= */
+document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+  initDetailMonth();
+  initReportMonthYear();
+
+  safeCall(checkBackend);
+  safeCall(loadKioskStatus);
+  safeCall(loadEmployees);
+  safeCall(loadMonthReport);
+  safeCall(loadBookings);
+  safeCall(loadPresence);
+  safeCall(loadAttention);
+
+  $('btn-theme-toggle').onclick = toggleTheme;
+  $('btn-logout').onclick = logout;
+  $('btn-change-pw').onclick = changePassword;
+  $('btn-presence-reload').onclick = () => { safeCall(loadPresence); safeCall(loadAttention); };
+  $('btn-kiosk-refresh').onclick = refreshKiosk;
+  const kr2 = $('btn-kiosk-refresh-2'); if(kr2) kr2.onclick = refreshKiosk;
+
+  $('btn-open-create').onclick = () => { resetCreateForm(); openModal('create-employee-modal'); };
+
+  $('employee-filter').addEventListener('input', renderEmployees);
+  $('filter-active-only').addEventListener('change', renderEmployees);
+
+  $('btn-nfc-reset').onclick = resetNfc;
+
+  // Create Modal
+  $('btn-create-employee').onclick = createEmployee;
+  $('btn-scan-start').onclick = startScan;
+  $('btn-scan-stop').onclick = stopScan;
+  $('btn-scan-clear').onclick = () => {
+    $('new-employee-badge-nfc').value='';
+    $('scanner-box').classList.remove('scanning','success');
+    $('scan-status').textContent = 'Scanner bereit';
+  };
+  $('btn-apply-badge').onclick = () => {
+    const v = $('new-employee-badge-nfc').value.trim();
+    if(v){ $('new-employee-badge').value = v; toast('Badge übernommen','success'); }
+  };
+
+  // Soll-Presets
+  $('btn-soll-preset-40').onclick = ()=> setSoll(8);
+  $('btn-soll-preset-30').onclick = ()=> setSoll(6);
+  $('btn-soll-preset-20').onclick = ()=> setSoll(4);
+  ['new-employee-soll-mon','new-employee-soll-tue','new-employee-soll-wed',
+   'new-employee-soll-thu','new-employee-soll-fri']
+    .forEach(id => $(id).addEventListener('input', updateSollPreview));
+
+  // Edit/Delete
+  $('btn-save-edit').onclick = saveEdit;
+  $('btn-confirm-delete').onclick = confirmDelete;
+
+  // Details
+  $('btn-close-details').onclick = () => {
+    $('employee-details-section').classList.add('hidden');
+    currentEmployeeId = null;
+  };
+  $('btn-load-detail').onclick = () => { if(currentEmployeeId) loadDetails(currentEmployeeId); };
+  $('btn-add-vacation').onclick = addVacation;
+  $('btn-add-sick').onclick = addSick;
+  $('btn-save-absence').onclick = saveEditAbsence;
+
+  // Reports
+  $('btn-load-report').onclick = loadMonthReport;
+  $('btn-load-week').onclick = loadWeekReport;
+  $('btn-excel-export').onclick = excelExport;
+  $('btn-csv-export').onclick = csvExport;
+  $('btn-pdf-export').onclick = pdfExport;
+  $('btn-excel-preview').onclick = excelPreview;
+
+  $('tab-month').onclick = ()=> switchReportView('month');
+  $('tab-week').onclick = ()=> switchReportView('week');
+
+  // Log
+  $('btn-new-booking').onclick = ()=> openBookingModal();
+  $('btn-save-booking').onclick = saveBooking;
+  $('btn-delete-booking').onclick = deleteBooking;
+  $('btn-bookings-reload').onclick = loadBookings;
+  $('btn-booking-filter-clear').onclick = () => {
+    $('booking-filter-name').value='';
+    $('booking-filter-action').value='';
+    $('booking-filter-from').value='';
+    $('booking-filter-to').value='';
+    bookingPage=0; renderBookings();
+  };
+  ['booking-filter-name','booking-filter-action','booking-filter-from',
+   'booking-filter-to'].forEach(id => {
+    const e = $(id);
+    if(e) e.addEventListener('input', () => { bookingPage=0; renderBookings(); });
+    if(e && e.tagName==='SELECT') e.addEventListener('change', () => { bookingPage=0; renderBookings(); });
+  });
+  $('booking-page-size').onchange = () => { bookingPage=0; renderBookings(); };
+  $('booking-prev').onclick = () => { bookingPage--; renderBookings(); };
+  $('booking-next').onclick = () => { bookingPage++; renderBookings(); };
+
+  // Backup
+  $('btn-backup').onclick = backup;
+  $('btn-restore').onclick = triggerRestore;
+  $('restore-file').onchange = handleRestoreFile;
+
+  setInterval(() => safeCall(loadKioskStatus), 5000);
+  setInterval(() => safeCall(loadPresence), 30000);
+  setInterval(() => safeCall(loadAttention), 300000);
+});
+/* ============ Admin-Benutzer ============ */
+async function loadAdminUsers(){
+  const body = $('admin-users-body');
+  try{
+    const users = (await fetchJSON('/api/admin/users')).users || [];
+    const me = users.find(u => u.is_me);
+    if(me) $('current-admin').textContent = '👤 ' + me.username;
+    body.innerHTML = '';
+    users.forEach(u => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td>'+esc(u.username)+(u.is_me ? ' <span class="badge active">du</span>' : '')+'</td>'
+        + '<td>'+fmtDate(u.created_at)+'</td><td>'+fmtDate(u.last_login_at)+'</td>'
+        + '<td style="white-space:nowrap"></td>';
+      const actions = tr.lastChild;
+      const pw = el('button','secondary small-btn','🔑 Passwort');
+      pw.onclick = () => openAdminPassword(u);
+      actions.appendChild(pw);
+      if(!u.is_me){
+        const del = el('button','danger small-btn','Löschen');
+        del.style.marginLeft = '.3rem';
+        del.onclick = () => deleteAdminUser(u);
+        actions.appendChild(del);
+      }
+      body.appendChild(tr);
+    });
+  }catch(e){
+    body.innerHTML = '<tr><td colspan="4" class="error">'+esc(e.message)+'</td></tr>';
+  }
+}
+function openAdminCreate(){
+  ['admin-new-username','admin-new-password','admin-new-password2'].forEach(id => $(id).value='');
+  setMsg('admin-create-msg','');
+  openModal('admin-create-modal');
+  $('admin-new-username').focus();
+}
+async function saveAdminUser(){
+  const username = $('admin-new-username').value.trim();
+  const password = $('admin-new-password').value;
+  if(password !== $('admin-new-password2').value){
+    setMsg('admin-create-msg','Die Passwörter stimmen nicht überein.','error'); return;
+  }
+  try{
+    await fetchJSON('/api/admin/users', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body: JSON.stringify({username, password})});
+    closeModal('admin-create-modal');
+    toast('Admin „'+username+'“ angelegt','success');
+    loadAdminUsers();
+  }catch(e){ setMsg('admin-create-msg', e.message, 'error'); }
+}
+function openAdminPassword(u){
+  $('admin-password-id').value = u.id;
+  $('admin-password-for').textContent = 'Benutzer: ' + u.username;
+  $('admin-pw-new').value=''; $('admin-pw-new2').value='';
+  setMsg('admin-password-msg','');
+  openModal('admin-password-modal');
+  $('admin-pw-new').focus();
+}
+async function saveAdminPassword(){
+  const password = $('admin-pw-new').value;
+  if(password !== $('admin-pw-new2').value){
+    setMsg('admin-password-msg','Die Passwörter stimmen nicht überein.','error'); return;
+  }
+  try{
+    await fetchJSON('/api/admin/users/'+$('admin-password-id').value+'/password', {method:'PUT',
+      headers:{'Content-Type':'application/json'}, body: JSON.stringify({password})});
+    closeModal('admin-password-modal');
+    toast('Passwort gesetzt','success');
+  }catch(e){ setMsg('admin-password-msg', e.message, 'error'); }
+}
+async function deleteAdminUser(u){
+  if(!confirm('Admin „'+u.username+'“ wirklich löschen?')) return;
+  try{
+    await fetchJSON('/api/admin/users/'+u.id, {method:'DELETE'});
+    toast('Admin gelöscht','success');
+    loadAdminUsers();
+  }catch(e){ toast(e.message,'error'); }
+}
+
+/* ============ Handy-Login für Mitarbeiter ============ */
+function fillLoginFields(emp){
+  const has = !!emp.has_login;
+  $('edit-login-username').value = emp.username || (has ? '' : (emp.slug || ''));
+  $('edit-login-password').value = '';
+  $('edit-login-pw-label').textContent = has ? 'Neues Passwort (optional)' : 'Startpasswort (mind. 6 Zeichen)';
+  $('edit-login-password').placeholder = has ? 'leer lassen = Passwort bleibt' : '';
+  $('edit-login-status').textContent = has
+    ? 'Login aktiv als „'+emp.username+'“. Anmeldung unter '+location.origin+'/login'
+    : 'Noch kein Login. Vergib Benutzername und Startpasswort, dann meldet sich der Mitarbeiter unter '+location.origin+'/login an.';
+  $('btn-remove-login').style.display = has ? '' : 'none';
+  setMsg('edit-login-msg','');
+}
+async function saveLogin(){
+  const id = parseInt($('edit-employee-id').value);
+  const username = $('edit-login-username').value.trim();
+  const password = $('edit-login-password').value;
+  try{
+    await fetchJSON('/api/employees/'+id+'/login', {method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username, password: password || null})});
+    toast('Login gespeichert','success');
+    await loadEmployees();
+    const emp = allEmployees.find(x=>x.id===id); if(emp) fillLoginFields(emp);
+    setMsg('edit-login-msg', password ? 'Gespeichert. Gib dem Mitarbeiter das Passwort weiter.' : 'Gespeichert.', 'success');
+  }catch(e){ setMsg('edit-login-msg', e.message, 'error'); }
+}
+async function removeLogin(){
+  const id = parseInt($('edit-employee-id').value);
+  if(!confirm('Handy-Login für diesen Mitarbeiter entfernen?')) return;
+  try{
+    await fetchJSON('/api/employees/'+id+'/login', {method:'DELETE'});
+    toast('Login entfernt','success');
+    await loadEmployees();
+    const emp = allEmployees.find(x=>x.id===id); if(emp) fillLoginFields(emp);
+  }catch(e){ setMsg('edit-login-msg', e.message, 'error'); }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  $('btn-new-admin').onclick = openAdminCreate;
+  $('btn-save-admin').onclick = saveAdminUser;
+  $('btn-save-admin-password').onclick = saveAdminPassword;
+  $('btn-save-login').onclick = saveLogin;
+  $('btn-remove-login').onclick = removeLogin;
+  loadAdminUsers();
+});
+</script>
+</body>
+</html>
